@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+staged_dart_files() {
+  git diff --cached --name-only --diff-filter=ACM -- '*.dart'
+}
+
+files="$(staged_dart_files)"
+
+if [ -z "$files" ]; then
+  exit 0
+fi
+
+echo "Running dart format on staged files..."
+echo "$files" | xargs dart format --set-exit-if-changed --output=none || {
+  echo "Formatting staged files..."
+  echo "$files" | xargs dart format
+  echo "$files" | xargs git add
+}
+
+echo "Running flutter analyze..."
+flutter analyze
