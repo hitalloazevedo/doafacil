@@ -13,9 +13,11 @@ class LabeledFormField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: TextStyle(color: AppColors.textPrimary)),
+        ExcludeSemantics(
+          child: Text(label, style: TextStyle(color: AppColors.textPrimary)),
+        ),
         const SizedBox(height: 8),
-        field,
+        Semantics(label: label, child: field),
       ],
     );
   }
