@@ -17,7 +17,14 @@ void main() {
       expect(AppValidators.email('not-an-email'), 'E-mail inválido');
     });
 
-    test('accepts a value containing @', () {
+    test('rejects malformed addresses missing local or domain parts', () {
+      expect(AppValidators.email('@'), 'E-mail inválido');
+      expect(AppValidators.email('user@'), 'E-mail inválido');
+      expect(AppValidators.email('@example.com'), 'E-mail inválido');
+      expect(AppValidators.email('user@example'), 'E-mail inválido');
+    });
+
+    test('accepts a well-formed e-mail address', () {
       expect(AppValidators.email('user@example.com'), isNull);
     });
   });
