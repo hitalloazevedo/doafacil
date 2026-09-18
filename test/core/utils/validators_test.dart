@@ -28,6 +28,10 @@ void main() {
       expect(AppValidators.requiredField('', 'obrigatório'), 'obrigatório');
     });
 
+    test('rejects whitespace-only values with the given message', () {
+      expect(AppValidators.requiredField('   ', 'obrigatório'), 'obrigatório');
+    });
+
     test('accepts any non-empty value', () {
       expect(AppValidators.requiredField('x', 'obrigatório'), isNull);
     });
