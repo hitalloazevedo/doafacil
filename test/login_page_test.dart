@@ -38,14 +38,20 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: LoginPage()));
 
+    await tester.ensureVisible(find.text('Entrar / Cadastrar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entrar / Cadastrar'));
+    await tester.pump();
+
+    expect(find.text('Informe seu e-mail'), findsOneWidget);
+    expect(find.text('Informe sua senha'), findsOneWidget);
+
     await tester.enterText(
       find.byType(TextFormField).first,
       'user@example.com',
     );
     await tester.enterText(find.byType(TextFormField).last, 'secret');
 
-    await tester.ensureVisible(find.text('Entrar / Cadastrar'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Entrar / Cadastrar'));
     await tester.pump();
 
