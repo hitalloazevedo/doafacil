@@ -24,4 +24,10 @@ class AppColors {
   static const Color onCancelText = Color(0xFFFD761A);
 
   static const Color border = Color(0xFFBBCABF);
+
+  static const Color navSelectedBackground = Color(0x1A10B981);
+  static const Color navSelectedForeground = Color(0xFF10B981);
+  static const Color navUnselected = Color(0xFF9AA0A6);
+
+  static const Color brand = Color(0xFF006C49);
 }
