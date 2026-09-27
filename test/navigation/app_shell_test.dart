@@ -37,4 +37,15 @@ void main() {
     final navBar = tester.widget<AppBottomNavBar>(find.byType(AppBottomNavBar));
     expect(navBar.currentIndex, 2);
   });
+
+  testWidgets('shows the login button only on the home tab', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AppShell()));
+
+    expect(find.text('Entrar'), findsOneWidget);
+
+    await tester.tap(find.text(AppBottomNavBar.items[2].label));
+    await tester.pump();
+
+    expect(find.text('Entrar'), findsNothing);
+  });
 }

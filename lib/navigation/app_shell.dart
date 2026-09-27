@@ -31,7 +31,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      appBar: const AppLogoBar(),
+      appBar: AppLogoBar(showLoginAction: _currentIndex == 0),
       body: SafeArea(
         bottom: false,
         child: IndexedStack(index: _currentIndex, children: _pages),

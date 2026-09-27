@@ -4,7 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_colors.dart';
 
 class AppLogoBar extends StatelessWidget implements PreferredSizeWidget {
-  const AppLogoBar({super.key});
+  const AppLogoBar({super.key, this.showLoginAction = false});
+
+  final bool showLoginAction;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,19 @@ class AppLogoBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
+      actions: showLoginAction
+          ? [
+              TextButton(
+                onPressed: () => Navigator.pushNamed(context, '/'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.brand),
+                child: const Text(
+                  'Entrar',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ]
+          : null,
     );
   }
 
