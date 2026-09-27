@@ -1,0 +1,40 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:doafacil/donate/donate_page.dart';
+import 'package:doafacil/donations/donations_page.dart';
+import 'package:doafacil/home/home_page.dart';
+import 'package:doafacil/navigation/app_shell.dart';
+import 'package:doafacil/navigation/widgets/app_bottom_nav_bar.dart';
+import 'package:doafacil/profile/profile_page.dart';
+import 'package:doafacil/search/search_page.dart';
+
+void main() {
+  testWidgets('renders the bottom nav bar and all five pages', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AppShell()));
+
+    expect(find.byType(AppBottomNavBar), findsOneWidget);
+    expect(find.byType(HomePage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(SearchPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(DonatePage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(DonationsPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(ProfilePage, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('starts on the first tab', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AppShell()));
+
+    final navBar = tester.widget<AppBottomNavBar>(find.byType(AppBottomNavBar));
+    expect(navBar.currentIndex, 0);
+  });
+
+  testWidgets('tapping a nav item switches the selected tab', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AppShell()));
+
+    await tester.tap(find.text(AppBottomNavBar.items[2].label));
+    await tester.pump();
+
+    final navBar = tester.widget<AppBottomNavBar>(find.byType(AppBottomNavBar));
+    expect(navBar.currentIndex, 2);
+  });
+}
