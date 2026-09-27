@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/theme/app_input_theme.dart';
 import 'login_page.dart';
+import 'navigation/app_shell.dart';
 
 void main() {
   runApp(const MainApp());
@@ -14,7 +15,11 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: ThemeData(inputDecorationTheme: AppInputTheme.decorationTheme),
-      home: const LoginPage(),
+      initialRoute: '/home',
+      routes: {
+        '/': (context) => const LoginPage(),
+        '/home': (context) => const AppShell(),
+      },
     );
   }
 }
