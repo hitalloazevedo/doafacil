@@ -5,7 +5,9 @@ import 'widgets/ong_highlight_card.dart';
 import 'widgets/open_donation_cta_card.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.onViewAllOngs});
+
+  final VoidCallback? onViewAllOngs;
 
   static const _tagAnimais = OngTag(
     label: 'Animais',
@@ -42,10 +44,6 @@ class HomePage extends StatelessWidget {
 
   void _handleOpenDonation() {
     // TODO: navegar para o fluxo de doação aberta
-  }
-
-  void _handleViewAllOngs() {
-    // TODO: navegar para a listagem completa de ONGs
   }
 
   void _handleViewOngProfile(OngHighlight ong) {
@@ -94,7 +92,7 @@ class HomePage extends StatelessWidget {
                 ),
               ),
               GestureDetector(
-                onTap: _handleViewAllOngs,
+                onTap: onViewAllOngs,
                 child: const Text(
                   'Ver todas',
                   style: TextStyle(
