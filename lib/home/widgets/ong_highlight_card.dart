@@ -56,7 +56,7 @@ class OngHighlightCard extends StatelessWidget {
               children: [
                 AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Container(color: AppColors.background),
+                  child: Image.asset('assets/image.png', fit: BoxFit.cover),
                 ),
                 if (ong.verified)
                   Positioned(
