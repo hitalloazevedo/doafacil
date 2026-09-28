@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/models/ong.dart';
 import '../../core/theme/app_colors.dart';
-import '../models/ong.dart';
+import '../../core/theme/cause_tag_style.dart';
 
 class OngListCard extends StatelessWidget {
   const OngListCard({super.key, required this.ong, this.onTap});
@@ -26,7 +27,7 @@ class OngListCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 16 / 9,
-                child: Image.asset('assets/image.png', fit: BoxFit.cover),
+                child: Image.asset(ong.imageAsset, fit: BoxFit.cover),
               ),
               Padding(
                 padding: const EdgeInsets.all(14),
@@ -81,18 +82,19 @@ class _CauseTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = causeTagStyle(label);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.navSelectedBackground,
+        color: style.background,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: AppColors.navSelectedForeground,
+          color: style.foreground,
         ),
       ),
     );
