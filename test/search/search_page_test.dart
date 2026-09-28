@@ -1,8 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:doafacil/core/data/ong_repository.dart';
+import 'package:doafacil/core/models/ong.dart';
 import 'package:doafacil/search/search_page.dart';
 import 'package:doafacil/search/widgets/cause_filter_chip.dart';
+
+class _FakeOngRepository extends OngRepository {
+  const _FakeOngRepository();
+
+  static const _ongs = [
+    Ong(
+      id: 'mesa-solidaria',
+      name: 'Mesa Solidária',
+      description:
+          'Garantindo segurança alimentar para famílias em situação de '
+          'vulnerabilidade extrema na região.',
+      causes: ['Alimentos', 'Higiene'],
+    ),
+    Ong(
+      id: 'agasalho-acolhedor',
+      name: 'Agasalho Acolhedor',
+      description:
+          'Coleta e distribuição de roupas de frio, cobertores e calçados '
+          'para pessoas em situação de rua.',
+      causes: ['Roupas', 'Calçados'],
+    ),
+    Ong(
+      id: 'espaco-crianca-feliz',
+      name: 'Espaço Criança Feliz',
+      description:
+          'Apoio educacional e recreativo no contraturno escolar para '
+          'crianças de comunidades carentes.',
+      causes: ['Brinquedos', 'Livros'],
+    ),
+  ];
+
+  @override
+  Future<List<Ong>> fetchOngs() async => _ongs;
+}
 
 Finder findCauseChip(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(CauseFilterChip));
@@ -15,8 +51,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: SearchPage())),
+      const MaterialApp(
+        home: Scaffold(body: SearchPage(ongRepository: _FakeOngRepository())),
+      ),
     );
+    await tester.pump();
   }
 
   testWidgets('lists all ONGs by default', (tester) async {
