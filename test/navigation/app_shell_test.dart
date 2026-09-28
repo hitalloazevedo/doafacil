@@ -48,4 +48,21 @@ void main() {
 
     expect(find.text('Entrar'), findsNothing);
   });
+
+  testWidgets('tapping "Ver todas" on home switches to the search tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: AppShell()));
+
+    await tester.tap(find.text('Ver todas'));
+    await tester.pump();
+
+    final navBar = tester.widget<AppBottomNavBar>(find.byType(AppBottomNavBar));
+    expect(navBar.currentIndex, 1);
+  });
 }

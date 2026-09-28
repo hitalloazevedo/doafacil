@@ -19,22 +19,26 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
 
-  static const _pages = [
-    HomePage(),
-    SearchPage(),
-    DonatePage(),
-    DonationsPage(),
-    ProfilePage(),
-  ];
+  static const _searchTabIndex = 1;
+
+  void _goToSearchTab() => setState(() => _currentIndex = _searchTabIndex);
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      HomePage(onViewAllOngs: _goToSearchTab),
+      const SearchPage(),
+      const DonatePage(),
+      const DonationsPage(),
+      const ProfilePage(),
+    ];
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppLogoBar(showLoginAction: _currentIndex == 0),
       body: SafeArea(
         bottom: false,
-        child: IndexedStack(index: _currentIndex, children: _pages),
+        child: IndexedStack(index: _currentIndex, children: pages),
       ),
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: _currentIndex,

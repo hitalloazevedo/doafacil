@@ -1,32 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/models/ong.dart';
 import '../../core/theme/app_colors.dart';
-
-class OngTag {
-  const OngTag({
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-}
-
-class OngHighlight {
-  const OngHighlight({
-    required this.name,
-    required this.description,
-    required this.tags,
-    this.verified = true,
-  });
-
-  final String name;
-  final String description;
-  final List<OngTag> tags;
-  final bool verified;
-}
+import '../../core/theme/cause_tag_style.dart';
 
 class OngHighlightCard extends StatelessWidget {
   const OngHighlightCard({
@@ -35,7 +11,7 @@ class OngHighlightCard extends StatelessWidget {
     required this.onViewProfile,
   });
 
-  final OngHighlight ong;
+  final Ong ong;
   final VoidCallback onViewProfile;
 
   @override
@@ -56,7 +32,7 @@ class OngHighlightCard extends StatelessWidget {
               children: [
                 AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Container(color: AppColors.background),
+                  child: Image.asset(ong.imageAsset, fit: BoxFit.cover),
                 ),
                 if (ong.verified)
                   Positioned(
@@ -90,13 +66,14 @@ class OngHighlightCard extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  if (ong.tags.isNotEmpty) ...[
+                  if (ong.causes.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        for (final tag in ong.tags) _OngTagChip(tag: tag),
+                        for (final cause in ong.causes)
+                          _OngTagChip(label: cause),
                       ],
                     ),
                   ],
@@ -105,7 +82,7 @@ class OngHighlightCard extends StatelessWidget {
                     ong.description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
                       height: 1.35,
                       color: AppColors.textSecondary,
@@ -138,24 +115,25 @@ class OngHighlightCard extends StatelessWidget {
 }
 
 class _OngTagChip extends StatelessWidget {
-  const _OngTagChip({required this.tag});
+  const _OngTagChip({required this.label});
 
-  final OngTag tag;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
+    final style = causeTagStyle(label);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: tag.background,
+        color: style.background,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        tag.label,
+        label,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: tag.foreground,
+          color: style.foreground,
         ),
       ),
     );

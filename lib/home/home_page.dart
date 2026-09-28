@@ -1,54 +1,33 @@
 import 'package:flutter/material.dart';
 
+import '../core/data/ong_repository.dart';
+import '../core/models/ong.dart';
 import '../core/theme/app_colors.dart';
 import 'widgets/ong_highlight_card.dart';
 import 'widgets/open_donation_cta_card.dart';
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({
+    super.key,
+    this.onViewAllOngs,
+    this.ongRepository = const OngRepository(),
+  });
 
-  static const _tagAnimais = OngTag(
-    label: 'Animais',
-    background: Color(0xFFFBE6D4),
-    foreground: Color(0xFFB2560D),
-  );
-  static const _tagResgate = OngTag(
-    label: 'Resgate',
-    background: AppColors.navSelectedBackground,
-    foreground: AppColors.navSelectedForeground,
-  );
-  static const _tagAlimentacao = OngTag(
-    label: 'Alimentação',
-    background: AppColors.navSelectedBackground,
-    foreground: AppColors.navSelectedForeground,
-  );
+  final VoidCallback? onViewAllOngs;
+  final OngRepository ongRepository;
 
-  static const _featuredOngs = [
-    OngHighlight(
-      name: 'Amigos de Patas',
-      description:
-          'Resgate e reabilitação de animais abandonados na '
-          'zona sul.',
-      tags: [_tagAnimais, _tagResgate],
-    ),
-    OngHighlight(
-      name: 'Prato Cheio',
-      description:
-          'Distribuição de refeições para famílias em '
-          'situação de vulnerabilidade.',
-      tags: [_tagAlimentacao],
-    ),
-  ];
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late final Future<List<Ong>> _ongsFuture = widget.ongRepository.fetchOngs();
 
   void _handleOpenDonation() {
     // TODO: navegar para o fluxo de doação aberta
   }
 
-  void _handleViewAllOngs() {
-    // TODO: navegar para a listagem completa de ONGs
-  }
-
-  void _handleViewOngProfile(OngHighlight ong) {
+  void _handleViewOngProfile(Ong ong) {
     // TODO: navegar para o perfil da ONG
   }
 
@@ -94,7 +73,7 @@ class HomePage extends StatelessWidget {
                 ),
               ),
               GestureDetector(
-                onTap: _handleViewAllOngs,
+                onTap: widget.onViewAllOngs,
                 child: const Text(
                   'Ver todas',
                   style: TextStyle(
@@ -107,23 +86,39 @@ class HomePage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final ong in _featuredOngs) ...[
-                    OngHighlightCard(
-                      ong: ong,
-                      onViewProfile: () => _handleViewOngProfile(ong),
-                    ),
-                    if (ong != _featuredOngs.last) const SizedBox(width: 12),
-                  ],
-                ],
-              ),
-            ),
+          FutureBuilder<List<Ong>>(
+            future: _ongsFuture,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+
+              final featuredOngs = snapshot.data!
+                  .where((ong) => ong.featured)
+                  .toList();
+
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final ong in featuredOngs) ...[
+                        OngHighlightCard(
+                          ong: ong,
+                          onViewProfile: () => _handleViewOngProfile(ong),
+                        ),
+                        if (ong != featuredOngs.last) const SizedBox(width: 12),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

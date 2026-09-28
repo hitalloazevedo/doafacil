@@ -1,0 +1,47 @@
+[
+  {
+    "id": "amigos-de-patas",
+    "name": "Amigos de Patas",
+    "description": "Resgate e reabilitação de animais abandonados na zona sul.",
+    "causes": ["Animais", "Resgate"],
+    "imageAsset": "assets/image.png",
+    "verified": true,
+    "featured": true
+  },
+  {
+    "id": "prato-cheio",
+    "name": "Prato Cheio",
+    "description": "Distribuição de refeições para famílias em situação de vulnerabilidade.",
+    "causes": ["Alimentação"],
+    "imageAsset": "assets/image.png",
+    "verified": true,
+    "featured": true
+  },
+  {
+    "id": "mesa-solidaria",
+    "name": "Mesa Solidária",
+    "description": "Garantindo segurança alimentar para famílias em situação de vulnerabilidade extrema na região.",
+    "causes": ["Alimentos", "Higiene"],
+    "imageAsset": "assets/image.png",
+    "verified": true,
+    "featured": false
+  },
+  {
+    "id": "agasalho-acolhedor",
+    "name": "Agasalho Acolhedor",
+    "description": "Coleta e distribuição de roupas de frio, cobertores e calçados para pessoas em situação de rua.",
+    "causes": ["Roupas", "Calçados"],
+    "imageAsset": "assets/image.png",
+    "verified": true,
+    "featured": false
+  },
+  {
+    "id": "espaco-crianca-feliz",
+    "name": "Espaço Criança Feliz",
+    "description": "Apoio educacional e recreativo no contraturno escolar para crianças de comunidades carentes.",
+    "causes": ["Brinquedos", "Livros"],
+    "imageAsset": "assets/image.png",
+    "verified": true,
+    "featured": false
+  }
+]
