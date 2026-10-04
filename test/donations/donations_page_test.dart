@@ -7,6 +7,8 @@ import 'package:doafacil/core/data/mock_donations.dart';
 import 'package:doafacil/core/data/ong_repository.dart';
 import 'package:doafacil/core/models/donation/item_donation.dart';
 import 'package:doafacil/core/models/user/ong.dart';
+import 'package:doafacil/core/utils/date_format.dart';
+import 'package:doafacil/donations/delivery_confirmed_page.dart';
 import 'package:doafacil/donations/donations_page.dart';
 
 import '../support/ong_factory.dart';
@@ -58,7 +60,7 @@ Future<ItemDonation> _addDonation(
   ))!;
 }
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(WidgetTester tester, {VoidCallback? onGoHome}) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -71,6 +73,7 @@ Future<void> _pump(WidgetTester tester) async {
         body: DonationsPage(
           donationRepository: _repository,
           ongRepository: _FakeOngRepository(),
+          onGoHome: onGoHome,
         ),
       ),
     ),
@@ -126,9 +129,11 @@ void main() {
     expect(button().onPressed, isNotNull);
   });
 
-  testWidgets('a correct code completes the donation', (tester) async {
+  testWidgets('a correct code opens the delivery confirmation page', (
+    tester,
+  ) async {
     await _pump(tester);
-    await _addDonation(tester);
+    final donation = await _addDonation(tester);
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'a4b2');
@@ -136,10 +141,57 @@ void main() {
     await tester.tap(find.text('Confirmar'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(DeliveryConfirmedPage), findsOneWidget);
+    expect(find.text('Doação entregue com sucesso!'), findsOneWidget);
+    expect(find.textContaining('Lar Esperança'), findsOneWidget);
+    expect(find.text('Resumo da Doação'), findsOneWidget);
+    expect(find.text('Cesta Básica Completa'), findsOneWidget);
+    expect(find.text('Alimentos'), findsOneWidget);
+    expect(find.text(formatLongDate(DateTime.now())), findsOneWidget);
+    expect(find.text('Atualização de Impacto'), findsOneWidget);
+    expect(find.textContaining('ajudou 1 ONG este mês'), findsOneWidget);
+    expect(_repository.itemDonations.single.id, donation.id);
+  });
+
+  testWidgets('leaving the confirmation shows the donation as delivered', (
+    tester,
+  ) async {
+    var wentHome = false;
+    await _pump(tester, onGoHome: () => wentHome = true);
+    await _addDonation(tester);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'A4B2');
+    await tester.pump();
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+
+    expect(wentHome, isFalse);
+    expect(find.byType(DeliveryConfirmedPage), findsNothing);
     expect(find.text('Concluída'), findsOneWidget);
     expect(find.textContaining('Entregue em'), findsOneWidget);
     expect(find.text('Código de Confirmação da ONG:'), findsNothing);
-    expect(find.text('Entrega confirmada!'), findsOneWidget);
+  });
+
+  testWidgets('"Voltar para o Início" closes the page and goes home', (
+    tester,
+  ) async {
+    var wentHome = false;
+    await _pump(tester, onGoHome: () => wentHome = true);
+    await _addDonation(tester);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'A4B2');
+    await tester.pump();
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Voltar para o Início'));
+    await tester.pumpAndSettle();
+
+    expect(wentHome, isTrue);
+    expect(find.byType(DeliveryConfirmedPage), findsNothing);
   });
 
   testWidgets('a wrong code shows an error and keeps it pending', (

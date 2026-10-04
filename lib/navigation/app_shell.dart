@@ -68,7 +68,10 @@ class _AppShellState extends State<AppShell> {
           AppBottomNavBar.items[1],
           SearchPage(onSelectTab: _selectTab),
         ),
-        _ShellTab(AppBottomNavBar.items[2], const DonationsPage()),
+        _ShellTab(
+          AppBottomNavBar.items[2],
+          DonationsPage(onGoHome: () => _selectTab(0)),
+        ),
         profile,
       ],
       UserType.ong => [

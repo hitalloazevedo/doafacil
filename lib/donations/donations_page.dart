@@ -6,15 +6,25 @@ import '../core/data/ong_repository.dart';
 import '../core/models/donation/item_donation.dart';
 import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
+import 'delivery_confirmed_page.dart';
 import 'widgets/item_donation_card.dart';
 
 /// "Minhas Doações": the donor's item donation history. Pix donations are not
 /// tracked, so there is nothing else to list.
 class DonationsPage extends StatefulWidget {
-  const DonationsPage({super.key, this.donationRepository, this.ongRepository});
+  const DonationsPage({
+    super.key,
+    this.donationRepository,
+    this.ongRepository,
+    this.onGoHome,
+  });
 
   final DonationRepository? donationRepository;
   final OngRepository? ongRepository;
+
+  /// Called when the donor leaves the delivery confirmation to go to the home
+  /// tab.
+  final VoidCallback? onGoHome;
 
   @override
   State<DonationsPage> createState() => _DonationsPageState();
@@ -42,7 +52,11 @@ class _DonationsPageState extends State<DonationsPage> {
           ),
         ),
         Expanded(
-          child: _ItemDonationsTab(donations: _donations, ongsById: _ongsById),
+          child: _ItemDonationsTab(
+            donations: _donations,
+            ongsById: _ongsById,
+            onGoHome: widget.onGoHome,
+          ),
         ),
       ],
     );
@@ -50,10 +64,37 @@ class _DonationsPageState extends State<DonationsPage> {
 }
 
 class _ItemDonationsTab extends StatelessWidget {
-  const _ItemDonationsTab({required this.donations, required this.ongsById});
+  const _ItemDonationsTab({
+    required this.donations,
+    required this.ongsById,
+    required this.onGoHome,
+  });
 
   final DonationRepository donations;
   final Future<Map<String, Ong>> ongsById;
+  final VoidCallback? onGoHome;
+
+  Future<void> _showConfirmation(
+    BuildContext context,
+    String donationId,
+    Map<String, Ong> ongs,
+  ) async {
+    final completed = donations.itemDonations.firstWhere(
+      (d) => d.id == donationId,
+    );
+    final goHome = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DeliveryConfirmedPage(
+          donation: completed,
+          ongName: ongs[completed.ongId]?.name ?? 'ONG',
+          ongsHelpedThisMonth: donations.ongsHelpedInMonth(
+            completed.completedAt ?? DateTime.now(),
+          ),
+        ),
+      ),
+    );
+    if (goHome == true) onGoHome?.call();
+  }
 
   Future<void> _cancel(BuildContext context, ItemDonation donation) async {
     final confirmed = await showDialog<bool>(
@@ -132,9 +173,7 @@ class _ItemDonationsTab extends StatelessWidget {
                     );
                     if (result == DeliveryCodeResult.confirmed &&
                         context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Entrega confirmada!')),
-                      );
+                      _showConfirmation(context, donation.id, ongs);
                     }
                     return result;
                   },

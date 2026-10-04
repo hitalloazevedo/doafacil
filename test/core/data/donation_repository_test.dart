@@ -167,4 +167,59 @@ void main() {
       }
     });
   });
+
+  group('ongsHelpedInMonth', () {
+    test('counts distinct ONGs delivered to in the month', () async {
+      final clock = DateTime(2026, 10, 15, 12);
+      final seeded = DonationRepository(
+        clock: () => clock,
+        seed: buildMockItemDonations(clock),
+      );
+      // The delivered mocks are from earlier months.
+      expect(seeded.ongsHelpedInMonth(clock), 0);
+
+      await seeded.confirmDelivery('mock-pending-1', 'A4B2'); // Prato Cheio
+      expect(seeded.ongsHelpedInMonth(clock), 1);
+
+      await seeded.confirmDelivery('mock-pending-3', 'R5T8'); // Amigos
+      expect(seeded.ongsHelpedInMonth(clock), 2);
+    });
+
+    test('a second delivery to the same ONG is not counted twice', () async {
+      final clock = DateTime(2026, 10, 15, 12);
+      final repository = DonationRepository(
+        clock: () => clock,
+        newCode: () => 'A4B2',
+      );
+      for (var i = 0; i < 2; i++) {
+        final donation = await repository.createItemDonation(
+          ongId: 'ong-1',
+          category: ItemDonationCategory.food,
+          description: 'Item $i',
+        );
+        await repository.confirmDelivery(donation.id, 'A4B2');
+      }
+
+      expect(repository.ongsHelpedInMonth(clock), 1);
+    });
+
+    test('ignores pending and canceled donations', () async {
+      final clock = DateTime(2026, 10, 15, 12);
+      final repository = DonationRepository(clock: () => clock);
+      final pending = await createWith(repository, 'ong-1');
+      final canceled = await createWith(repository, 'ong-2');
+      await repository.cancelItemDonation(canceled.id);
+
+      expect(pending.status, DonationStatus.pending);
+      expect(repository.ongsHelpedInMonth(clock), 0);
+    });
+  });
+}
+
+Future<ItemDonation> createWith(DonationRepository repository, String ongId) {
+  return repository.createItemDonation(
+    ongId: ongId,
+    category: ItemDonationCategory.food,
+    description: 'Item',
+  );
 }

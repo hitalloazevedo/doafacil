@@ -149,6 +149,19 @@ class DonationRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// How many different ONGs received a delivery from the donor in the month
+  /// of [reference].
+  int ongsHelpedInMonth(DateTime reference) {
+    return {
+      for (final donation in _itemDonations)
+        if (donation.status == DonationStatus.completed &&
+            donation.completedAt != null &&
+            donation.completedAt!.year == reference.year &&
+            donation.completedAt!.month == reference.month)
+          donation.ongId,
+    }.length;
+  }
+
   ItemDonation? _find(String id) {
     for (final donation in _itemDonations) {
       if (donation.id == id) return donation;
