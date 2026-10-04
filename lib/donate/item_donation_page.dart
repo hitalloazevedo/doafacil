@@ -9,12 +9,12 @@ import '../core/widgets/app_back_bar.dart';
 import 'widgets/category_option_card.dart';
 import 'widgets/donation_tip_card.dart';
 
-/// Form to create an [ItemDonation]. With an [ong], only the categories it
-/// accepts are offered; without one this is an open donation.
+/// Form to create an [ItemDonation] for [ong], offering only the categories
+/// it accepts.
 class ItemDonationPage extends StatefulWidget {
-  const ItemDonationPage({super.key, this.ong, this.repository});
+  const ItemDonationPage({super.key, required this.ong, this.repository});
 
-  final Ong? ong;
+  final Ong ong;
   final DonationRepository? repository;
 
   @override
@@ -25,10 +25,6 @@ class _ItemDonationPageState extends State<ItemDonationPage> {
   final _descriptionController = TextEditingController();
   ItemDonationCategory? _selectedCategory;
   bool _submitting = false;
-
-  late final List<ItemDonationCategory> _categories = widget.ong == null
-      ? ItemDonationCategory.values
-      : widget.ong!.acceptedCategories;
 
   DonationRepository get _repository =>
       widget.repository ?? DonationRepository.shared;
@@ -50,7 +46,7 @@ class _ItemDonationPageState extends State<ItemDonationPage> {
     setState(() => _submitting = true);
 
     await _repository.createItemDonation(
-      ongId: widget.ong?.id,
+      ongId: widget.ong.id,
       category: _selectedCategory!,
       description: _descriptionController.text.trim(),
     );
@@ -101,7 +97,7 @@ class _ItemDonationPageState extends State<ItemDonationPage> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
-                  for (final category in _categories)
+                  for (final category in widget.ong.acceptedCategories)
                     CategoryOptionCard(
                       category: category,
                       selected: category == _selectedCategory,

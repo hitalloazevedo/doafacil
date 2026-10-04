@@ -20,9 +20,8 @@ class DonationRepository {
   List<MonetaryDonation> get monetaryDonations =>
       List.unmodifiable(_monetaryDonations);
 
-  /// [ongId] is null for an open donation, which has no ONG assigned yet.
   Future<ItemDonation> createItemDonation({
-    required String? ongId,
+    required String ongId,
     required ItemDonationCategory category,
     required String description,
   }) async {
@@ -44,21 +43,20 @@ class DonationRepository {
     return donation;
   }
 
-  /// Records a Pix donation. The Pix key is copied from [ong]; an open
-  /// donation (no [ong]) has none until the platform assigns one.
+  /// Records a Pix donation to [ong], keeping the key it was paid to.
   Future<MonetaryDonation> createMonetaryDonation({
-    required Ong? ong,
+    required Ong ong,
     required int amountInCents,
   }) async {
     final now = DateTime.now();
     final donation = MonetaryDonation(
       id: now.microsecondsSinceEpoch.toString(),
       donorId: _currentDonorId,
-      ongId: ong?.id,
+      ongId: ong.id,
       createdAt: now,
       amountInCents: amountInCents,
-      pixKey: ong?.pixKey,
-      pixKeyType: ong?.pixKeyType,
+      pixKey: ong.pixKey,
+      pixKeyType: ong.pixKeyType,
     );
     _monetaryDonations.add(donation);
     return donation;

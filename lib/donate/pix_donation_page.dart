@@ -11,12 +11,11 @@ import 'widgets/amount_option_button.dart';
 
 const _presetAmountsInCents = [1000, 2500, 5000, 10000];
 
-/// Form to create a [MonetaryDonation] paid by Pix. With an [ong] the donation
-/// goes to it; without one this is an open donation.
+/// Form to create a [MonetaryDonation] paid by Pix to [ong].
 class PixDonationPage extends StatefulWidget {
-  const PixDonationPage({super.key, this.ong, this.repository});
+  const PixDonationPage({super.key, required this.ong, this.repository});
 
-  final Ong? ong;
+  final Ong ong;
   final DonationRepository? repository;
 
   @override
@@ -195,7 +194,6 @@ class _PixGeneratedSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pixKey = donation.pixKey;
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -223,48 +221,36 @@ class _PixGeneratedSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            if (pixKey != null) ...[
-              const Text(
-                'Chave Pix da ONG',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: SelectableText(
-                      pixKey,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
+            const Text(
+              'Chave Pix da ONG',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    pixKey,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Copiar chave',
-                    icon: const Icon(Icons.copy_outlined),
-                    onPressed: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await Clipboard.setData(ClipboardData(text: pixKey));
-                      messenger.showSnackBar(
-                        const SnackBar(content: Text('Chave Pix copiada')),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ] else
-              const Text(
-                'Sua doação em aberto foi registrada. A chave Pix será '
-                'informada quando uma ONG for atribuída.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: AppColors.textSecondary,
                 ),
-              ),
+                IconButton(
+                  tooltip: 'Copiar chave',
+                  icon: const Icon(Icons.copy_outlined),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    await Clipboard.setData(ClipboardData(text: pixKey));
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Chave Pix copiada')),
+                    );
+                  },
+                ),
+              ],
+            ),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),

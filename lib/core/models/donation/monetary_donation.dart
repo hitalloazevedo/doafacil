@@ -3,10 +3,8 @@ import 'donation.dart';
 
 class MonetaryDonation extends Donation {
   final int amountInCents;
-
-  /// The receiving ONG's Pix key; null until an open donation gets an ONG.
-  final String? pixKey;
-  final PixKeyType? pixKeyType;
+  final String pixKey;
+  final PixKeyType pixKeyType;
 
   MonetaryDonation({
     required super.id,

@@ -5,7 +5,6 @@ import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
 import '../ong_detail/ong_detail_page.dart';
 import 'widgets/ong_highlight_card.dart';
-import 'widgets/open_donation_cta_card.dart';
 
 const _tabIndex = 0;
 
@@ -27,10 +26,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late final Future<List<Ong>> _ongsFuture = widget.ongRepository.fetchOngs();
-
-  void _handleOpenDonation() {
-    // TODO: navegar para o fluxo de doação aberta
-  }
 
   void _handleViewOngProfile(Ong ong) {
     openOngDetail(
@@ -69,8 +64,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 24),
-          OpenDonationCtaCard(onPressed: _handleOpenDonation),
-          const SizedBox(height: 28),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

@@ -6,7 +6,6 @@ import 'package:doafacil/core/models/shared/address.dart';
 import 'package:doafacil/core/models/shared/cause.dart';
 import 'package:doafacil/core/models/shared/pix_key_type.dart';
 import 'package:doafacil/core/models/user/ong.dart';
-import 'package:doafacil/donate/donate_page.dart';
 import 'package:doafacil/donate/pix_donation_page.dart';
 
 final _ong = Ong(
@@ -33,9 +32,9 @@ final _ong = Ong(
 
 Future<void> _pump(
   WidgetTester tester, {
-  Ong? ong,
   DonationRepository? repository,
 }) async {
+  final ong = _ong;
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -104,7 +103,7 @@ void main() {
     tester,
   ) async {
     final repository = DonationRepository();
-    await _pump(tester, ong: _ong, repository: repository);
+    await _pump(tester, repository: repository);
 
     await tester.tap(find.text('R\$ 50'));
     await tester.enterText(find.byType(TextField), '30');
@@ -119,7 +118,7 @@ void main() {
     tester,
   ) async {
     final repository = DonationRepository();
-    await _pump(tester, ong: _ong, repository: repository);
+    await _pump(tester, repository: repository);
 
     await tester.tap(find.text('R\$ 25'));
     await tester.pump();
@@ -139,31 +138,5 @@ void main() {
     await tester.tap(find.text('Concluir'));
     await tester.pumpAndSettle();
     expect(find.byType(PixDonationPage), findsNothing);
-  });
-
-  testWidgets('open donation is saved without ONG or Pix key', (tester) async {
-    final repository = DonationRepository();
-    await _pump(tester, repository: repository);
-
-    await tester.tap(find.text('R\$ 10'));
-    await tester.pump();
-    await tester.tap(find.text('Gerar PIX'));
-    await tester.pumpAndSettle();
-
-    final saved = repository.monetaryDonations.single;
-    expect(saved.ongId, isNull);
-    expect(saved.pixKey, isNull);
-    expect(find.textContaining('doação em aberto'), findsOneWidget);
-  });
-
-  testWidgets('Doar tab "Doação Pix" opens the Pix page', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: DonatePage())),
-    );
-
-    await tester.tap(find.text('Doação Pix'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(PixDonationPage), findsOneWidget);
   });
 }

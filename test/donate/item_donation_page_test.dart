@@ -8,7 +8,6 @@ import 'package:doafacil/core/models/shared/address.dart';
 import 'package:doafacil/core/models/shared/cause.dart';
 import 'package:doafacil/core/models/shared/pix_key_type.dart';
 import 'package:doafacil/core/models/user/ong.dart';
-import 'package:doafacil/donate/donate_page.dart';
 import 'package:doafacil/donate/item_donation_page.dart';
 
 Ong _ong(List<ItemDonationCategory> accepted) => Ong(
@@ -35,7 +34,7 @@ Ong _ong(List<ItemDonationCategory> accepted) => Ong(
 
 Future<void> _pump(
   WidgetTester tester, {
-  Ong? ong,
+  required Ong ong,
   DonationRepository? repository,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
@@ -70,21 +69,6 @@ ElevatedButton _confirmButton(WidgetTester tester) =>
     );
 
 void main() {
-  testWidgets('open donation offers every category', (tester) async {
-    await _pump(tester);
-
-    for (final label in [
-      'Alimentos',
-      'Roupas',
-      'Higiene',
-      'Brinquedos',
-      'Medicamentos',
-      'Outros',
-    ]) {
-      expect(find.text(label), findsOneWidget);
-    }
-  });
-
   testWidgets('only offers categories accepted by the ONG', (tester) async {
     await _pump(
       tester,
@@ -153,32 +137,5 @@ void main() {
 
     expect(find.byType(ItemDonationPage), findsNothing);
     expect(find.text('Doação registrada com sucesso!'), findsOneWidget);
-  });
-
-  testWidgets('open donation is saved without an ONG id', (tester) async {
-    final repository = DonationRepository();
-    await _pump(tester, repository: repository);
-
-    await tester.tap(find.text('Alimentos'));
-    await tester.enterText(find.byType(TextField), 'Arroz');
-    await tester.pump();
-    await tester.tap(find.text('Confirmar Doação'));
-    await tester.pumpAndSettle();
-
-    expect(repository.itemDonations.single.ongId, isNull);
-  });
-
-  testWidgets('Doar tab "Doação de Item" opens the item donation page', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: DonatePage())),
-    );
-
-    expect(find.text('Doação Pix'), findsOneWidget);
-    await tester.tap(find.text('Doação de Item'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ItemDonationPage), findsOneWidget);
   });
 }

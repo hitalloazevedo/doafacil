@@ -22,7 +22,6 @@ class AppBottomNavBar extends StatelessWidget {
   static const List<BottomNavItemData> items = [
     BottomNavItemData(icon: Icons.home_outlined, label: 'Início'),
     BottomNavItemData(icon: Icons.search, label: 'Buscar'),
-    BottomNavItemData(icon: Icons.add_circle_outline_outlined, label: 'Doar'),
     BottomNavItemData(icon: Icons.history, label: 'Doações'),
     BottomNavItemData(icon: Icons.person_outline, label: 'Perfil'),
   ];

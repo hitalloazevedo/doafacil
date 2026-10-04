@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_logo_bar.dart';
-import '../donate/donate_page.dart';
 import '../donations/donations_page.dart';
 import '../home/home_page.dart';
 import '../profile/profile_page.dart';
@@ -30,7 +29,6 @@ class _AppShellState extends State<AppShell> {
     final pages = [
       HomePage(onViewAllOngs: _goToSearchTab, onSelectTab: _selectTab),
       SearchPage(onSelectTab: _selectTab),
-      const DonatePage(),
       const DonationsPage(),
       const ProfilePage(),
     ];
