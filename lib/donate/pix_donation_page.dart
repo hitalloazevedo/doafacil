@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../core/data/donation_repository.dart';
-import '../core/models/donation/monetary_donation.dart';
 import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/money.dart';
@@ -11,12 +9,12 @@ import 'widgets/amount_option_button.dart';
 
 const _presetAmountsInCents = [1000, 2500, 5000, 10000];
 
-/// Form to create a [MonetaryDonation] paid by Pix to [ong].
+/// Lets the donor pick an amount and shows [ong]'s Pix key to pay it. The app
+/// does not record Pix donations; it only shares the key.
 class PixDonationPage extends StatefulWidget {
-  const PixDonationPage({super.key, required this.ong, this.repository});
+  const PixDonationPage({super.key, required this.ong});
 
   final Ong ong;
-  final DonationRepository? repository;
 
   @override
   State<PixDonationPage> createState() => _PixDonationPageState();
@@ -25,15 +23,11 @@ class PixDonationPage extends StatefulWidget {
 class _PixDonationPageState extends State<PixDonationPage> {
   final _customAmountController = TextEditingController();
   int? _selectedPreset;
-  bool _submitting = false;
-
-  DonationRepository get _repository =>
-      widget.repository ?? DonationRepository.shared;
 
   int? get _amountInCents =>
       _selectedPreset ?? parseAmountToCents(_customAmountController.text);
 
-  bool get _canSubmit => !_submitting && (_amountInCents ?? 0) > 0;
+  bool get _canSubmit => (_amountInCents ?? 0) > 0;
 
   @override
   void dispose() {
@@ -48,18 +42,14 @@ class _PixDonationPageState extends State<PixDonationPage> {
 
   Future<void> _generatePix() async {
     final navigator = Navigator.of(context);
-    setState(() => _submitting = true);
 
-    final donation = await _repository.createMonetaryDonation(
-      ong: widget.ong,
-      amountInCents: _amountInCents!,
-    );
-
-    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) => _PixGeneratedSheet(donation: donation),
+      builder: (_) => _PixGeneratedSheet(
+        amountInCents: _amountInCents!,
+        pixKey: widget.ong.pixKey,
+      ),
     );
     navigator.pop();
   }
@@ -187,13 +177,13 @@ class _PixDonationPageState extends State<PixDonationPage> {
 }
 
 class _PixGeneratedSheet extends StatelessWidget {
-  const _PixGeneratedSheet({required this.donation});
+  const _PixGeneratedSheet({required this.amountInCents, required this.pixKey});
 
-  final MonetaryDonation donation;
+  final int amountInCents;
+  final String pixKey;
 
   @override
   Widget build(BuildContext context) {
-    final pixKey = donation.pixKey;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -212,7 +202,7 @@ class _PixGeneratedSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              formatCents(donation.amountInCents),
+              formatCents(amountInCents),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 28,
@@ -250,6 +240,16 @@ class _PixGeneratedSheet extends StatelessWidget {
                   },
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Abra o app do seu banco e transfira para esta chave. O DoaFácil '
+              'não registra doações feitas via Pix.',
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: AppColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 20),
             ElevatedButton(

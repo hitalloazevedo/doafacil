@@ -1,5 +1,3 @@
-enum DonationType { monetary, item }
-
 enum DonationStatus { pending, completed, canceled }
 
 class Donation {

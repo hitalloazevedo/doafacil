@@ -14,11 +14,14 @@ class AppBottomNavBar extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.navItems = items,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final List<BottomNavItemData> navItems;
 
+  /// Tabs of the donor profile, the default.
   static const List<BottomNavItemData> items = [
     BottomNavItemData(icon: Icons.home_outlined, label: 'Início'),
     BottomNavItemData(icon: Icons.search, label: 'Buscar'),
@@ -40,9 +43,9 @@ class AppBottomNavBar extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              for (var i = 0; i < items.length; i++)
+              for (var i = 0; i < navItems.length; i++)
                 _AppBottomNavBarItem(
-                  data: items[i],
+                  data: navItems[i],
                   selected: i == currentIndex,
                   onTap: () => onTap(i),
                 ),

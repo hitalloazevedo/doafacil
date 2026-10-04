@@ -1,31 +1,64 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../models/donation/delivery_confirmation.dart';
 import '../models/donation/donation.dart';
 import '../models/donation/item_donation.dart';
-import '../models/donation/monetary_donation.dart';
-import '../models/user/ong.dart';
+import 'mock_donations.dart';
 
-/// In-memory stand-in until donations are persisted by a backend.
-class DonationRepository {
-  DonationRepository();
+enum DeliveryCodeResult { confirmed, wrongCode, expired, tooManyAttempts }
 
-  static final shared = DonationRepository();
+/// In-memory stand-in until donations are persisted by a backend. Notifies
+/// listeners whenever a donation is created or changes.
+class DonationRepository extends ChangeNotifier {
+  DonationRepository({
+    DateTime Function()? clock,
+    String Function()? newCode,
+    List<MockItemDonation> seed = const [],
+  }) : _clock = clock ?? DateTime.now,
+       _newCode = newCode ?? _randomCode {
+    for (final mock in seed) {
+      _itemDonations.add(mock.donation);
+      final code = mock.confirmationCode;
+      if (code != null) {
+        _confirmations[mock.donation.id] = DeliveryConfirmation(
+          donationId: mock.donation.id,
+          codeHash: _hash(code),
+          expiresAt: mock.donation.createdAt.add(_codeValidity),
+          failedAttempts: 0,
+          createdAt: mock.donation.createdAt,
+        );
+      }
+    }
+  }
+
+  /// The app-wide repository, pre-filled with mock history until donations are
+  /// persisted by a backend.
+  static final shared = DonationRepository(
+    seed: buildMockItemDonations(DateTime.now()),
+  );
 
   // There is no authentication yet, so every donation belongs to this donor.
   static const _currentDonorId = 'current-donor';
 
+  static const maxFailedAttempts = 5;
+  static const _codeValidity = Duration(days: 7);
+
+  final DateTime Function() _clock;
+  final String Function() _newCode;
+
   final _itemDonations = <ItemDonation>[];
-  final _monetaryDonations = <MonetaryDonation>[];
+  final _confirmations = <String, DeliveryConfirmation>{};
 
   List<ItemDonation> get itemDonations => List.unmodifiable(_itemDonations);
-
-  List<MonetaryDonation> get monetaryDonations =>
-      List.unmodifiable(_monetaryDonations);
 
   Future<ItemDonation> createItemDonation({
     required String ongId,
     required ItemDonationCategory category,
     required String description,
   }) async {
-    final now = DateTime.now();
+    final now = _clock();
     final donation = ItemDonation(
       id: now.microsecondsSinceEpoch.toString(),
       donorId: _currentDonorId,
@@ -40,25 +73,133 @@ class DonationRepository {
       cancelReason: null,
     );
     _itemDonations.add(donation);
+
+    // The ONG hands this code to the donor when the item is received; only the
+    // hash is kept. There is no ONG screen to show it yet, so in debug builds
+    // it is printed to the console.
+    final code = _newCode();
+    _confirmations[donation.id] = DeliveryConfirmation(
+      donationId: donation.id,
+      codeHash: _hash(code),
+      expiresAt: now.add(_codeValidity),
+      failedAttempts: 0,
+      createdAt: now,
+    );
+    if (kDebugMode) {
+      debugPrint(
+        '[mock] Código de confirmação da doação ${donation.id}: $code',
+      );
+    }
+
+    notifyListeners();
     return donation;
   }
 
-  /// Records a Pix donation to [ong], keeping the key it was paid to.
-  Future<MonetaryDonation> createMonetaryDonation({
-    required Ong ong,
-    required int amountInCents,
-  }) async {
-    final now = DateTime.now();
-    final donation = MonetaryDonation(
-      id: now.microsecondsSinceEpoch.toString(),
-      donorId: _currentDonorId,
-      ongId: ong.id,
-      createdAt: now,
-      amountInCents: amountInCents,
-      pixKey: ong.pixKey,
-      pixKeyType: ong.pixKeyType,
+  /// Completes the pending item donation [donationId] if [code] is the one
+  /// given by the ONG.
+  Future<DeliveryCodeResult> confirmDelivery(
+    String donationId,
+    String code,
+  ) async {
+    final confirmation = _confirmations[donationId];
+    final donation = _find(donationId);
+    if (confirmation == null || donation == null) {
+      return DeliveryCodeResult.expired;
+    }
+
+    final now = _clock();
+    if (!now.isBefore(confirmation.expiresAt)) {
+      return DeliveryCodeResult.expired;
+    }
+    if (confirmation.failedAttempts >= maxFailedAttempts) {
+      return DeliveryCodeResult.tooManyAttempts;
+    }
+
+    if (_hash(code.trim().toUpperCase()) != confirmation.codeHash) {
+      _confirmations[donationId] = DeliveryConfirmation(
+        donationId: donationId,
+        codeHash: confirmation.codeHash,
+        expiresAt: confirmation.expiresAt,
+        failedAttempts: confirmation.failedAttempts + 1,
+        createdAt: confirmation.createdAt,
+      );
+      return confirmation.failedAttempts + 1 >= maxFailedAttempts
+          ? DeliveryCodeResult.tooManyAttempts
+          : DeliveryCodeResult.wrongCode;
+    }
+
+    _replace(donation, status: DonationStatus.completed, completedAt: now);
+    _confirmations.remove(donationId);
+    notifyListeners();
+    return DeliveryCodeResult.confirmed;
+  }
+
+  /// Cancels the pending item donation [donationId] on the donor's behalf.
+  Future<void> cancelItemDonation(String donationId) async {
+    final donation = _find(donationId);
+    if (donation == null || donation.status != DonationStatus.pending) return;
+
+    _replace(
+      donation,
+      status: DonationStatus.canceled,
+      canceledAt: _clock(),
+      canceledBy: CancelActor.donor,
     );
-    _monetaryDonations.add(donation);
-    return donation;
+    _confirmations.remove(donationId);
+    notifyListeners();
+  }
+
+  ItemDonation? _find(String id) {
+    for (final donation in _itemDonations) {
+      if (donation.id == id) return donation;
+    }
+    return null;
+  }
+
+  void _replace(
+    ItemDonation donation, {
+    required DonationStatus status,
+    DateTime? completedAt,
+    DateTime? canceledAt,
+    CancelActor? canceledBy,
+  }) {
+    final index = _itemDonations.indexOf(donation);
+    _itemDonations[index] = ItemDonation(
+      id: donation.id,
+      donorId: donation.donorId,
+      ongId: donation.ongId,
+      createdAt: donation.createdAt,
+      status: status,
+      category: donation.category,
+      description: donation.description,
+      completedAt: completedAt,
+      canceledAt: canceledAt,
+      canceledBy: canceledBy,
+      cancelReason: donation.cancelReason,
+    );
+  }
+
+  // Non-cryptographic (32-bit FNV-1a): good enough for a mock, to be replaced
+  // by a salted hash computed on the server.
+  static String _hash(String code) {
+    var hash = 0x811c9dc5;
+    for (final unit in code.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash.toRadixString(16);
+  }
+
+  // No 0/O or 1/I, which are easy to misread when typed from a message.
+  static const _codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  static String _randomCode() {
+    final random = Random.secure();
+    return String.fromCharCodes(
+      List.generate(
+        4,
+        (_) => _codeAlphabet.codeUnitAt(random.nextInt(_codeAlphabet.length)),
+      ),
+    );
   }
 }

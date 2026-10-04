@@ -13,19 +13,20 @@ class HomePage extends StatefulWidget {
     super.key,
     this.onViewAllOngs,
     this.onSelectTab,
-    this.ongRepository = const OngRepository(),
+    this.ongRepository,
   });
 
   final VoidCallback? onViewAllOngs;
   final ValueChanged<int>? onSelectTab;
-  final OngRepository ongRepository;
+  final OngRepository? ongRepository;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  late final Future<List<Ong>> _ongsFuture = widget.ongRepository.fetchOngs();
+  late final Future<List<Ong>> _ongsFuture =
+      (widget.ongRepository ?? OngRepository.shared).fetchOngs();
 
   void _handleViewOngProfile(Ong ong) {
     openOngDetail(

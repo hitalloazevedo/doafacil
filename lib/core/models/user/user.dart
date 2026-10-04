@@ -1,4 +1,4 @@
-enum UserType { ong, donor }
+enum UserType { ong, donor, admin }
 
 class User {
   final String id;

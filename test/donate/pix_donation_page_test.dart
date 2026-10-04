@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:doafacil/core/data/donation_repository.dart';
 import 'package:doafacil/core/models/shared/address.dart';
 import 'package:doafacil/core/models/shared/cause.dart';
 import 'package:doafacil/core/models/shared/pix_key_type.dart';
@@ -30,10 +29,7 @@ final _ong = Ong(
   featured: false,
 );
 
-Future<void> _pump(
-  WidgetTester tester, {
-  DonationRepository? repository,
-}) async {
+Future<void> _pump(WidgetTester tester) async {
   final ong = _ong;
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
@@ -46,10 +42,7 @@ Future<void> _pump(
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    PixDonationPage(ong: ong, repository: repository),
-              ),
+              MaterialPageRoute(builder: (_) => PixDonationPage(ong: ong)),
             ),
             child: const Text('open'),
           ),
@@ -99,11 +92,10 @@ void main() {
     expect(_generateOnPressed(tester), isNotNull);
   });
 
-  testWidgets('typing a custom amount clears the selected preset', (
+  testWidgets('typing a custom amount replaces the selected preset', (
     tester,
   ) async {
-    final repository = DonationRepository();
-    await _pump(tester, repository: repository);
+    await _pump(tester);
 
     await tester.tap(find.text('R\$ 50'));
     await tester.enterText(find.byType(TextField), '30');
@@ -111,29 +103,23 @@ void main() {
     await tester.tap(find.text('Gerar PIX'));
     await tester.pumpAndSettle();
 
-    expect(repository.monetaryDonations.single.amountInCents, 3000);
+    expect(find.text('R\$ 30,00'), findsOneWidget);
   });
 
-  testWidgets('generating a Pix for an ONG saves it and shows its key', (
+  testWidgets('generating a Pix shows the amount and the ONG key', (
     tester,
   ) async {
-    final repository = DonationRepository();
-    await _pump(tester, repository: repository);
+    await _pump(tester);
 
     await tester.tap(find.text('R\$ 25'));
     await tester.pump();
     await tester.tap(find.text('Gerar PIX'));
     await tester.pumpAndSettle();
 
-    final saved = repository.monetaryDonations.single;
-    expect(saved.ongId, 'ong-1');
-    expect(saved.amountInCents, 2500);
-    expect(saved.pixKey, 'chave-pix-da-ong');
-    expect(saved.pixKeyType, PixKeyType.random);
-
     expect(find.text('PIX gerado'), findsOneWidget);
     expect(find.text('R\$ 25,00'), findsOneWidget);
     expect(find.text('chave-pix-da-ong'), findsOneWidget);
+    expect(find.textContaining('não registra doações'), findsOneWidget);
 
     await tester.tap(find.text('Concluir'));
     await tester.pumpAndSettle();

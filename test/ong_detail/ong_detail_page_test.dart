@@ -26,7 +26,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    return (await tester.runAsync(() => const OngRepository().fetchOngs()))!;
+    return (await tester.runAsync(() => OngRepository().fetchOngs()))!;
   }
 
   testWidgets('tapping an ONG in search opens its details', (tester) async {

@@ -128,5 +128,58 @@
       "toys",
       "other"
     ]
+  },
+  {
+    "id": "saude-solidaria",
+    "email": "contato@saude-solidaria.org",
+    "name": "Saúde Solidária",
+    "taxID": "21.345.678/0001-91",
+    "description": "Distribuição de medicamentos e kits de higiene para famílias atendidas por postos de saúde da região.",
+    "causes": [
+      "health"
+    ],
+    "acceptedCategories": [
+      "medicine",
+      "hygiene"
+    ],
+    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "address": {
+      "street": "Rua da Saúde, 210",
+      "city": "Campinas",
+      "state": "SP",
+      "zipCode": "13020-000"
+    },
+    "whatsappNumber": "+5519999990006",
+    "pixKey": "contato@saude-solidaria.org",
+    "pixKeyType": "email",
+    "registrationStatus": "pending",
+    "featured": false
+  },
+  {
+    "id": "quintal-educativo",
+    "email": "contato@quintal-educativo.org",
+    "name": "Quintal Educativo",
+    "taxID": "22.345.678/0001-92",
+    "description": "Reforço escolar e oficinas culturais para crianças de comunidades da periferia.",
+    "causes": [
+      "education",
+      "children"
+    ],
+    "acceptedCategories": [
+      "toys",
+      "other"
+    ],
+    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "address": {
+      "street": "Av. dos Estudantes, 45",
+      "city": "Sorocaba",
+      "state": "SP",
+      "zipCode": "18020-000"
+    },
+    "whatsappNumber": "+5519999990007",
+    "pixKey": "22.345.678/0001-92",
+    "pixKeyType": "cnpj",
+    "registrationStatus": "pending",
+    "featured": false
   }
 ]

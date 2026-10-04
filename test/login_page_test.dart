@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:doafacil/admin/admin_page.dart';
+import 'package:doafacil/core/models/user/user.dart';
+import 'package:doafacil/core/session/app_session.dart';
+import 'package:doafacil/navigation/app_shell.dart';
 import 'package:doafacil/login_page.dart';
 
 void main() {
@@ -70,5 +74,45 @@ void main() {
     await tester.pump();
 
     expect(find.byIcon(Icons.visibility), findsOneWidget);
+  });
+
+  Future<void> submit(
+    WidgetTester tester,
+    String email,
+    String password,
+  ) async {
+    await tester.enterText(find.byType(TextFormField).first, email);
+    await tester.enterText(find.byType(TextFormField).last, password);
+    await tester.ensureVisible(find.text('Entrar / Cadastrar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entrar / Cadastrar'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('admin credentials switch to the admin profile', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final session = AppSession();
+
+    await tester.pumpWidget(MaterialApp(home: LoginPage(session: session)));
+    await submit(tester, 'admin@doafacil.com', 'admin123');
+
+    expect(session.role, UserType.admin);
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(AdminPage), findsOneWidget);
+    expect(find.byType(LoginPage), findsNothing);
+  });
+
+  testWidgets('other credentials keep the current profile', (tester) async {
+    final session = AppSession();
+    await tester.pumpWidget(MaterialApp(home: LoginPage(session: session)));
+
+    await submit(tester, 'user@example.com', 'secret');
+
+    expect(session.role, UserType.donor);
+    expect(find.byType(AppShell), findsNothing);
+    expect(find.byType(LoginPage), findsOneWidget);
   });
 }

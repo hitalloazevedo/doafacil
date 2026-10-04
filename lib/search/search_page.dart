@@ -13,21 +13,18 @@ const _allCausesLabel = 'Todos';
 const _tabIndex = 1;
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({
-    super.key,
-    this.onSelectTab,
-    this.ongRepository = const OngRepository(),
-  });
+  const SearchPage({super.key, this.onSelectTab, this.ongRepository});
 
   final ValueChanged<int>? onSelectTab;
-  final OngRepository ongRepository;
+  final OngRepository? ongRepository;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends State<SearchPage> {
-  late final Future<List<Ong>> _ongsFuture = widget.ongRepository.fetchOngs();
+  late final Future<List<Ong>> _ongsFuture =
+      (widget.ongRepository ?? OngRepository.shared).fetchOngs();
 
   final _searchController = TextEditingController();
   String _query = '';

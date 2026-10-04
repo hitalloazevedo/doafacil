@@ -40,7 +40,7 @@ Ong _ong({
 }
 
 class _FakeOngRepository extends OngRepository {
-  const _FakeOngRepository();
+  _FakeOngRepository();
 
   static final _ongs = [
     _ong(
@@ -84,7 +84,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(body: SearchPage(ongRepository: _FakeOngRepository())),
       ),
     );

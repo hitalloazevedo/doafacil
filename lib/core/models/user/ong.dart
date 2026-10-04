@@ -37,6 +37,25 @@ class Ong extends User {
     required this.featured,
   });
 
+  Ong copyWith({RegistrationStatus? registrationStatus}) {
+    return Ong(
+      id: id,
+      email: email,
+      name: name,
+      taxID: taxID,
+      address: address,
+      causes: causes,
+      acceptedCategories: acceptedCategories,
+      description: description,
+      coverImageUrl: coverImageUrl,
+      registrationStatus: registrationStatus ?? this.registrationStatus,
+      whatsappNumber: whatsappNumber,
+      pixKey: pixKey,
+      pixKeyType: pixKeyType,
+      featured: featured,
+    );
+  }
+
   factory Ong.fromJson(Map<String, dynamic> json) {
     return Ong(
       id: json['id'] as String,
