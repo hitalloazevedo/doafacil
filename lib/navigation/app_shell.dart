@@ -21,13 +21,15 @@ class _AppShellState extends State<AppShell> {
 
   static const _searchTabIndex = 1;
 
-  void _goToSearchTab() => setState(() => _currentIndex = _searchTabIndex);
+  void _selectTab(int index) => setState(() => _currentIndex = index);
+
+  void _goToSearchTab() => _selectTab(_searchTabIndex);
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomePage(onViewAllOngs: _goToSearchTab),
-      const SearchPage(),
+      HomePage(onViewAllOngs: _goToSearchTab, onSelectTab: _selectTab),
+      SearchPage(onSelectTab: _selectTab),
       const DonatePage(),
       const DonationsPage(),
       const ProfilePage(),
@@ -42,7 +44,7 @@ class _AppShellState extends State<AppShell> {
       ),
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: _selectTab,
       ),
     );
   }

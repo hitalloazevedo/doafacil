@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/models/ong.dart';
+import '../../core/models/user/ong.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/cause_tag_style.dart';
+import '../../core/theme/cause_ui.dart';
+import '../../core/widgets/cause_tag.dart';
 
 class OngHighlightCard extends StatelessWidget {
   const OngHighlightCard({
@@ -32,25 +33,13 @@ class OngHighlightCard extends StatelessWidget {
               children: [
                 AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Image.asset(ong.imageAsset, fit: BoxFit.cover),
-                ),
-                if (ong.verified)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.check,
-                        size: 12,
-                        color: Colors.white,
-                      ),
-                    ),
+                  child: Image.network(
+                    ong.coverImageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        const ColoredBox(color: AppColors.border),
                   ),
+                ),
               ],
             ),
             Padding(
@@ -73,7 +62,7 @@ class OngHighlightCard extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         for (final cause in ong.causes)
-                          _OngTagChip(label: cause),
+                          CauseTag(label: cause.label),
                       ],
                     ),
                   ],
@@ -108,32 +97,6 @@ class OngHighlightCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OngTagChip extends StatelessWidget {
-  const _OngTagChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = causeTagStyle(label);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: style.background,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: style.foreground,
         ),
       ),
     );

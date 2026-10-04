@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
-import '../models/ong.dart';
+import '../models/user/ong.dart';
 
 class OngRepository {
   const OngRepository();
