@@ -131,7 +131,7 @@ class _ItemDonationsTab extends StatelessWidget {
         return ListenableBuilder(
           listenable: donations,
           builder: (context, _) {
-            final items = [...donations.itemDonations]
+            final items = [...donations.currentDonorItemDonations]
               ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
             if (items.isEmpty) {

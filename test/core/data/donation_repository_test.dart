@@ -122,8 +122,8 @@ void main() {
           status: seeded.itemDonations.where((d) => d.status == status).length,
       };
 
-      expect(byStatus[DonationStatus.pending], 3);
-      expect(byStatus[DonationStatus.completed], 2);
+      expect(byStatus[DonationStatus.pending], 5);
+      expect(byStatus[DonationStatus.completed], 5);
       expect(byStatus[DonationStatus.canceled], 1);
     });
 
@@ -175,10 +175,10 @@ void main() {
         clock: () => clock,
         seed: buildMockItemDonations(clock),
       );
-      // The delivered mocks are from earlier months.
-      expect(seeded.ongsHelpedInMonth(clock), 0);
+      // Prato Cheio already has completed mocks in the current month.
+      expect(seeded.ongsHelpedInMonth(clock), 1);
 
-      await seeded.confirmDelivery('mock-pending-1', 'A4B2'); // Prato Cheio
+      await seeded.confirmDelivery('mock-pending-1', 'A4B2'); // Prato Cheio again
       expect(seeded.ongsHelpedInMonth(clock), 1);
 
       await seeded.confirmDelivery('mock-pending-3', 'R5T8'); // Amigos
