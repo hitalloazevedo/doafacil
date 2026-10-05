@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../core/data/donation_repository.dart';
 import '../core/data/ong_repository.dart';
 import '../core/models/donation/item_donation.dart';
 import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/whatsapp.dart';
 import 'delivery_confirmed_page.dart';
 import 'widgets/item_donation_card.dart';
 
@@ -118,18 +118,6 @@ class _ItemDonationsTab extends StatelessWidget {
     if (confirmed == true) await donations.cancelItemDonation(donation.id);
   }
 
-  Future<void> _copyWhatsApp(BuildContext context, Ong? ong) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final number = ong?.whatsappNumber;
-    if (number == null) return;
-
-    // TODO: abrir o WhatsApp direto quando houver suporte a links externos
-    await Clipboard.setData(ClipboardData(text: number));
-    messenger.showSnackBar(
-      SnackBar(content: Text('WhatsApp da ONG copiado: $number')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, Ong>>(
@@ -178,7 +166,10 @@ class _ItemDonationsTab extends StatelessWidget {
                     return result;
                   },
                   onCancel: () => _cancel(context, donation),
-                  onWhatsApp: () => _copyWhatsApp(context, ong),
+                  onWhatsApp: () {
+                    final number = ong?.whatsappNumber;
+                    if (number != null) copyWhatsAppNumber(context, number);
+                  },
                 );
               },
             );

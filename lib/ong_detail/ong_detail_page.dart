@@ -51,9 +51,14 @@ class OngDetailPage extends StatelessWidget {
     // TODO: navegar para o relatório de transparência
   }
 
-  void _handleDonateItem(BuildContext context) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => ItemDonationPage(ong: ong)));
+  Future<void> _handleDonateItem(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final nextTab = await navigator.push<int>(
+      MaterialPageRoute(builder: (_) => ItemDonationPage(ong: ong)),
+    );
+    // The donor chose to leave for another tab: close this page too, which
+    // hands the tab to whoever opened it (see openOngDetail).
+    if (nextTab != null) navigator.pop(nextTab);
   }
 
   void _handleDonateMoney(BuildContext context) {

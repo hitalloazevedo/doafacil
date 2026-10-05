@@ -6,6 +6,7 @@ import '../core/models/user/ong.dart';
 import '../core/theme/app_button_styles.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_back_bar.dart';
+import 'item_donation_registered_page.dart';
 import 'widgets/category_option_card.dart';
 import 'widgets/donation_tip_card.dart';
 
@@ -41,20 +42,24 @@ class _ItemDonationPageState extends State<ItemDonationPage> {
   }
 
   Future<void> _confirm() async {
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     setState(() => _submitting = true);
 
-    await _repository.createItemDonation(
+    final donation = await _repository.createItemDonation(
       ongId: widget.ong.id,
       category: _selectedCategory!,
       description: _descriptionController.text.trim(),
     );
 
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Doação registrada com sucesso!')),
+    // The form is done once the intention is registered: whatever the donor
+    // picks on the confirmation page (or null for "back") is passed on.
+    final nextTab = await navigator.push<int>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ItemDonationRegisteredPage(donation: donation, ong: widget.ong),
+      ),
     );
-    navigator.pop();
+    navigator.pop(nextTab);
   }
 
   @override

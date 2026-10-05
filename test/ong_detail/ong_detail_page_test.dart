@@ -5,6 +5,7 @@ import 'package:doafacil/core/data/ong_repository.dart';
 import 'package:doafacil/core/models/user/ong.dart';
 import 'package:doafacil/core/theme/cause_ui.dart';
 import 'package:doafacil/donate/item_donation_page.dart';
+import 'package:doafacil/donate/item_donation_registered_page.dart';
 import 'package:doafacil/donate/pix_donation_page.dart';
 import 'package:doafacil/navigation/app_shell.dart';
 import 'package:doafacil/navigation/widgets/app_bottom_nav_bar.dart';
@@ -151,4 +152,37 @@ void main() {
 
     expect(find.byType(PixDonationPage), findsOneWidget);
   });
+
+  testWidgets(
+    'after registering an item, "Ir para Minhas Doações" opens that tab',
+    (tester) async {
+      await useTallScreen(tester);
+
+      await tester.pumpWidget(const MaterialApp(home: AppShell()));
+      await settle(tester);
+      await tester.tap(find.text(AppBottomNavBar.items[1].label));
+      await settle(tester);
+      await tester.tap(find.text('Mesa Solidária'));
+      await settle(tester);
+      await tester.tap(find.text('Doar Item'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Alimentos'));
+      await tester.enterText(find.byType(TextField), 'Arroz e feijão');
+      await tester.pump();
+      await tester.tap(find.text('Confirmar Doação'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ItemDonationRegisteredPage), findsOneWidget);
+
+      await tester.tap(find.text('Ir para Minhas Doações'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OngDetailPage), findsNothing);
+      expect(find.byType(ItemDonationPage), findsNothing);
+      final navBar = tester.widget<AppBottomNavBar>(
+        find.byType(AppBottomNavBar),
+      );
+      expect(navBar.currentIndex, 2);
+    },
+  );
 }
