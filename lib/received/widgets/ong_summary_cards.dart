@@ -110,19 +110,12 @@ class _SummaryCard extends StatelessWidget {
             Positioned(
               right: -8,
               bottom: -8,
-              child: Icon(
-                trailingIcon,
-                size: 56,
-                color: trailingIconColor,
-              ),
+              child: Icon(trailingIcon, size: 56, color: trailingIconColor),
             ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: TextStyle(fontSize: 14, color: labelColor),
-              ),
+              Text(label, style: TextStyle(fontSize: 14, color: labelColor)),
               const SizedBox(height: 4),
               Text(
                 value,

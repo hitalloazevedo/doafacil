@@ -28,18 +28,15 @@ class _MyOngPageState extends State<MyOngPage> {
 
   AppSession get _session => widget.session ?? AppSession.shared;
 
-  OngRepository get _repository =>
-      widget.ongRepository ?? OngRepository.shared;
+  OngRepository get _repository => widget.ongRepository ?? OngRepository.shared;
 
   Future<Ong?> _load() => _repository.fetchById(_session.currentOngId);
 
   Future<void> _openEdit(Ong ong) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => EditOngProfilePage(
-          ong: ong,
-          ongRepository: widget.ongRepository,
-        ),
+        builder: (_) =>
+            EditOngProfilePage(ong: ong, ongRepository: widget.ongRepository),
       ),
     );
     if (saved == true && mounted) {

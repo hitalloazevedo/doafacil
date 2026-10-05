@@ -9,6 +9,17 @@ import 'mock_donations.dart';
 
 enum DeliveryCodeResult { confirmed, wrongCode, expired, tooManyAttempts }
 
+/// Snapshot of item-donation counters for an ONG panel.
+class OngDonationStats {
+  const OngDonationStats({
+    required this.pendingCount,
+    required this.completedThisMonth,
+  });
+
+  final int pendingCount;
+  final int completedThisMonth;
+}
+
 /// In-memory stand-in until donations are persisted by a backend. Notifies
 /// listeners whenever a donation is created or changes.
 class DonationRepository extends ChangeNotifier {
@@ -89,6 +100,16 @@ class DonationRepository extends ChangeNotifier {
           at.month == reference.month;
     }).length;
   }
+
+  OngDonationStats statsForOng(String ongId, DateTime reference) {
+    return OngDonationStats(
+      pendingCount: pendingCountForOng(ongId),
+      completedThisMonth: completedInMonthForOng(ongId, reference),
+    );
+  }
+
+  /// Display name for the ONG panel; falls back to "Doador".
+  String donorNameFor(String donorId) => donorDisplayName(donorId);
 
   Future<ItemDonation> createItemDonation({
     required String ongId,

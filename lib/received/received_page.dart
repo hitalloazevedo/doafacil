@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/data/donation_repository.dart';
-import '../core/data/mock_donations.dart';
 import '../core/models/donation/donation.dart';
 import '../core/models/donation/item_donation.dart';
 import '../core/session/app_session.dart';
@@ -12,11 +11,7 @@ import 'widgets/received_donation_card.dart';
 
 /// ONG tab "Recebidas": Painel de Doações (Ativos / Recebidos).
 class ReceivedPage extends StatefulWidget {
-  const ReceivedPage({
-    super.key,
-    this.session,
-    this.donationRepository,
-  });
+  const ReceivedPage({super.key, this.session, this.donationRepository});
 
   final AppSession? session;
   final DonationRepository? donationRepository;
@@ -54,6 +49,7 @@ class _ReceivedPageState extends State<ReceivedPage> {
         final forOng = _donations.itemDonationsForOng(ongId);
         final items = _filtered(forOng);
         final now = DateTime.now();
+        final stats = _donations.statsForOng(ongId, now);
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
@@ -79,8 +75,8 @@ class _ReceivedPageState extends State<ReceivedPage> {
             const SizedBox(height: 24),
             OngSummaryCards(
               monthlyPixCents: DonationRepository.mockMonthlyPixCents,
-              pendingItems: _donations.pendingCountForOng(ongId),
-              receivedThisMonth: _donations.completedInMonthForOng(ongId, now),
+              pendingItems: stats.pendingCount,
+              receivedThisMonth: stats.completedThisMonth,
             ),
             const SizedBox(height: 24),
             Row(
@@ -121,7 +117,7 @@ class _ReceivedPageState extends State<ReceivedPage> {
                 ReceivedDonationCard(
                   key: ValueKey(items[i].id),
                   donation: items[i],
-                  donorName: donorDisplayName(items[i].donorId),
+                  donorName: _donations.donorNameFor(items[i].donorId),
                   confirmationCode: _donations.confirmationCodeFor(items[i].id),
                 ),
                 if (i < items.length - 1) const SizedBox(height: 12),

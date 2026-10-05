@@ -178,7 +178,10 @@ void main() {
       // Prato Cheio already has completed mocks in the current month.
       expect(seeded.ongsHelpedInMonth(clock), 1);
 
-      await seeded.confirmDelivery('mock-pending-1', 'A4B2'); // Prato Cheio again
+      await seeded.confirmDelivery(
+        'mock-pending-1',
+        'A4B2',
+      ); // Prato Cheio again
       expect(seeded.ongsHelpedInMonth(clock), 1);
 
       await seeded.confirmDelivery('mock-pending-3', 'R5T8'); // Amigos

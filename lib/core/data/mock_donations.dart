@@ -21,8 +21,7 @@ const mockDonorNames = <String, String>{
   'donor-pedro': 'Pedro Lima',
 };
 
-String donorDisplayName(String donorId) =>
-    mockDonorNames[donorId] ?? 'Doador';
+String donorDisplayName(String donorId) => mockDonorNames[donorId] ?? 'Doador';
 
 /// Donations of the signed-in mock donor plus extras for the mock ONG panel
 /// (Prato Cheio). Dated relative to [now] so the history always looks recent.

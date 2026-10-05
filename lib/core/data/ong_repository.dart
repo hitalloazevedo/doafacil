@@ -63,7 +63,8 @@ class OngRepository {
   }
 
   /// In-memory profile update for the ONG panel (lost on restart).
-  Future<void> updateProfile(
+  /// Returns false if the ONG id is unknown.
+  Future<bool> updateProfile(
     String id, {
     String? email,
     String? description,
@@ -74,7 +75,7 @@ class OngRepository {
     List<ItemDonationCategory>? acceptedCategories,
   }) async {
     final current = await fetchById(id);
-    if (current == null) return;
+    if (current == null) return false;
     _profileOverrides[id] = current.copyWith(
       email: email,
       description: description,
@@ -84,5 +85,6 @@ class OngRepository {
       pixKeyType: pixKeyType,
       acceptedCategories: acceptedCategories,
     );
+    return true;
   }
 }

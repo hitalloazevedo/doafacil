@@ -4,7 +4,14 @@ import '../../core/models/donation/donation.dart';
 import '../../core/models/donation/item_donation.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_format.dart';
+import '../../core/utils/initials.dart';
 import '../../donate/item_category_ui.dart';
+
+/// Formats a 4-character confirmation code as `AB-CD`; other lengths unchanged.
+String formatConfirmationCode(String code) {
+  if (code.length == 4) return '${code.substring(0, 2)}-${code.substring(2)}';
+  return code;
+}
 
 class ReceivedDonationCard extends StatelessWidget {
   const ReceivedDonationCard({
@@ -19,12 +26,6 @@ class ReceivedDonationCard extends StatelessWidget {
   final String? confirmationCode;
 
   bool get _isPending => donation.status == DonationStatus.pending;
-
-  String get _displayCode {
-    final code = confirmationCode ?? '';
-    if (code.length == 4) return '${code.substring(0, 2)}-${code.substring(2)}';
-    return code;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +56,7 @@ class ReceivedDonationCard extends StatelessWidget {
                   radius: 20,
                   backgroundColor: const Color(0xFFD0DBED),
                   child: Text(
-                    donorName.characters.first.toUpperCase(),
+                    initialsOf(donorName),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
@@ -68,7 +69,7 @@ class ReceivedDonationCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        donorName,
+                        donorName.isEmpty ? 'Doador' : donorName,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -130,7 +131,7 @@ class ReceivedDonationCard extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      _displayCode,
+                      formatConfirmationCode(confirmationCode!),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 30,
