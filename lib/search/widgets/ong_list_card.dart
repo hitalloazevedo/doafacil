@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/models/ong.dart';
+import '../../core/models/user/ong.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/cause_tag_style.dart';
+import '../../core/theme/cause_ui.dart';
+import '../../core/widgets/cause_tag.dart';
 
 class OngListCard extends StatelessWidget {
   const OngListCard({super.key, required this.ong, this.onTap});
@@ -27,7 +28,12 @@ class OngListCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: 16 / 9,
-                child: Image.asset(ong.imageAsset, fit: BoxFit.cover),
+                child: Image.network(
+                  ong.coverImageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      const ColoredBox(color: AppColors.border),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.all(14),
@@ -60,7 +66,7 @@ class OngListCard extends StatelessWidget {
                         runSpacing: 6,
                         children: [
                           for (final cause in ong.causes)
-                            _CauseTag(label: cause),
+                            CauseTag(label: cause.label),
                         ],
                       ),
                     ],
@@ -69,32 +75,6 @@ class OngListCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CauseTag extends StatelessWidget {
-  const _CauseTag({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = causeTagStyle(label);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: style.background,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: style.foreground,
         ),
       ),
     );

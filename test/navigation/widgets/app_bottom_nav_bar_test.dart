@@ -16,10 +16,10 @@ void main() {
     );
   }
 
-  testWidgets('renders all five items with icon and label', (tester) async {
+  testWidgets('renders all four items with icon and label', (tester) async {
     await tester.pumpWidget(buildNavBar(currentIndex: 0));
 
-    expect(find.byType(Icon), findsNWidgets(5));
+    expect(find.byType(Icon), findsNWidgets(4));
     for (final item in AppBottomNavBar.items) {
       expect(find.text(item.label), findsOneWidget);
       expect(find.byIcon(item.icon), findsOneWidget);

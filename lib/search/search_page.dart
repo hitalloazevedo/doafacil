@@ -1,28 +1,34 @@
 import 'package:flutter/material.dart';
 
 import '../core/data/ong_repository.dart';
-import '../core/models/ong.dart';
+import '../core/models/shared/cause.dart';
+import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
+import '../core/theme/cause_ui.dart';
+import '../ong_detail/ong_detail_page.dart';
 import 'widgets/cause_filter_chip.dart';
 import 'widgets/ong_list_card.dart';
 
-const _allCausesFilter = 'Todos';
+const _allCausesLabel = 'Todos';
+const _tabIndex = 1;
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key, this.ongRepository = const OngRepository()});
+  const SearchPage({super.key, this.onSelectTab, this.ongRepository});
 
-  final OngRepository ongRepository;
+  final ValueChanged<int>? onSelectTab;
+  final OngRepository? ongRepository;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends State<SearchPage> {
-  late final Future<List<Ong>> _ongsFuture = widget.ongRepository.fetchOngs();
+  late final Future<List<Ong>> _ongsFuture =
+      (widget.ongRepository ?? OngRepository.shared).fetchOngs();
 
   final _searchController = TextEditingController();
   String _query = '';
-  String _selectedCause = _allCausesFilter;
+  Cause? _selectedCause;
 
   @override
   void dispose() {
@@ -30,9 +36,12 @@ class _SearchPageState extends State<SearchPage> {
     super.dispose();
   }
 
-  List<String> _causeFilters(List<Ong> ongs) {
-    final causes = <String>{for (final ong in ongs) ...ong.causes};
-    return [_allCausesFilter, ...causes];
+  List<Cause> _causeFilters(List<Ong> ongs) {
+    final causes = {for (final ong in ongs) ...ong.causes};
+    return [
+      for (final cause in Cause.values)
+        if (causes.contains(cause)) cause,
+    ];
   }
 
   List<Ong> _filteredOngs(List<Ong> ongs) {
@@ -42,8 +51,7 @@ class _SearchPageState extends State<SearchPage> {
           !ong.name.toLowerCase().contains(normalizedQuery)) {
         return false;
       }
-      if (_selectedCause != _allCausesFilter &&
-          !ong.causes.contains(_selectedCause)) {
+      if (_selectedCause != null && !ong.causes.contains(_selectedCause)) {
         return false;
       }
       return true;
@@ -88,13 +96,16 @@ class _SearchPageState extends State<SearchPage> {
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: causeFilters.length,
+                      itemCount: causeFilters.length + 1,
                       separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (context, index) {
-                        final cause = causeFilters[index];
+                        // Index 0 is the "Todos" chip, which clears the filter.
+                        final cause = index == 0
+                            ? null
+                            : causeFilters[index - 1];
                         return Center(
                           child: CauseFilterChip(
-                            label: cause,
+                            label: cause?.label ?? _allCausesLabel,
                             selected: cause == _selectedCause,
                             onTap: () => setState(() => _selectedCause = cause),
                           ),
@@ -116,8 +127,15 @@ class _SearchPageState extends State<SearchPage> {
                             itemCount: results.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 16),
-                            itemBuilder: (context, index) =>
-                                OngListCard(ong: results[index]),
+                            itemBuilder: (context, index) => OngListCard(
+                              ong: results[index],
+                              onTap: () => openOngDetail(
+                                context,
+                                results[index],
+                                currentTab: _tabIndex,
+                                onSelectTab: widget.onSelectTab,
+                              ),
+                            ),
                           ),
                   ),
                 ],

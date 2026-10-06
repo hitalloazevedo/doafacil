@@ -2,37 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:doafacil/core/data/ong_repository.dart';
-import 'package:doafacil/core/models/ong.dart';
+import 'package:doafacil/core/models/donation/item_donation.dart';
+import 'package:doafacil/core/models/shared/address.dart';
+import 'package:doafacil/core/models/shared/cause.dart';
+import 'package:doafacil/core/models/shared/pix_key_type.dart';
+import 'package:doafacil/core/models/user/ong.dart';
 import 'package:doafacil/search/search_page.dart';
 import 'package:doafacil/search/widgets/cause_filter_chip.dart';
 
-class _FakeOngRepository extends OngRepository {
-  const _FakeOngRepository();
+Ong _ong({
+  required String id,
+  required String name,
+  required String description,
+  required List<Cause> causes,
+}) {
+  return Ong(
+    id: id,
+    email: '$id@example.org',
+    name: name,
+    taxID: '12.345.678/0001-90',
+    address: Address(
+      street: 'Rua Teste, 1',
+      city: 'Campinas',
+      state: 'SP',
+      zipCode: '13000-000',
+    ),
+    causes: causes,
+    acceptedCategories: const [ItemDonationCategory.food],
+    description: description,
+    coverImageUrl: 'https://example.org/cover.png',
+    registrationStatus: RegistrationStatus.approved,
+    whatsappNumber: '+5519999990000',
+    pixKey: id,
+    pixKeyType: PixKeyType.random,
+    featured: false,
+  );
+}
 
-  static const _ongs = [
-    Ong(
+class _FakeOngRepository extends OngRepository {
+  _FakeOngRepository();
+
+  static final _ongs = [
+    _ong(
       id: 'mesa-solidaria',
       name: 'Mesa Solidária',
       description:
           'Garantindo segurança alimentar para famílias em situação de '
           'vulnerabilidade extrema na região.',
-      causes: ['Alimentos', 'Higiene'],
+      causes: [Cause.hunger],
     ),
-    Ong(
+    _ong(
       id: 'agasalho-acolhedor',
       name: 'Agasalho Acolhedor',
       description:
           'Coleta e distribuição de roupas de frio, cobertores e calçados '
           'para pessoas em situação de rua.',
-      causes: ['Roupas', 'Calçados'],
+      causes: [Cause.homelessness],
     ),
-    Ong(
+    _ong(
       id: 'espaco-crianca-feliz',
       name: 'Espaço Criança Feliz',
       description:
           'Apoio educacional e recreativo no contraturno escolar para '
           'crianças de comunidades carentes.',
-      causes: ['Brinquedos', 'Livros'],
+      causes: [Cause.children, Cause.education],
     ),
   ];
 
@@ -51,7 +84,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(body: SearchPage(ongRepository: _FakeOngRepository())),
       ),
     );
@@ -80,7 +113,7 @@ void main() {
   testWidgets('search by name does not match on cause', (tester) async {
     await pumpSearchPage(tester);
 
-    await tester.enterText(find.byType(TextField), 'alimentos');
+    await tester.enterText(find.byType(TextField), 'rua');
     await tester.pump();
 
     expect(find.text('Nenhuma ONG encontrada.'), findsOneWidget);
@@ -89,7 +122,7 @@ void main() {
   testWidgets('filters ONGs by selected cause', (tester) async {
     await pumpSearchPage(tester);
 
-    await tester.tap(findCauseChip('Roupas'));
+    await tester.tap(findCauseChip('Situação de Rua'));
     await tester.pump();
 
     expect(find.text('Agasalho Acolhedor'), findsOneWidget);
@@ -100,7 +133,7 @@ void main() {
   testWidgets('selecting "Todos" shows every ONG again', (tester) async {
     await pumpSearchPage(tester);
 
-    await tester.tap(findCauseChip('Roupas'));
+    await tester.tap(findCauseChip('Situação de Rua'));
     await tester.pump();
     await tester.tap(findCauseChip('Todos'));
     await tester.pump();

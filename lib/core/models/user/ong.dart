@@ -1,0 +1,85 @@
+import '../donation/item_donation.dart';
+import '../shared/address.dart';
+import '../shared/cause.dart';
+import '../shared/pix_key_type.dart';
+import 'user.dart';
+
+enum RegistrationStatus { pending, approved, rejected }
+
+class Ong extends User {
+  final String name;
+  final String taxID;
+  final Address address;
+  final String whatsappNumber;
+  final String description;
+  final String coverImageUrl;
+  final List<Cause> causes;
+  final List<ItemDonationCategory> acceptedCategories;
+  final String pixKey;
+  final PixKeyType pixKeyType;
+  final RegistrationStatus registrationStatus;
+  final bool featured;
+
+  Ong({
+    required super.id,
+    required super.email,
+    required this.name,
+    required this.taxID,
+    required this.address,
+    required this.causes,
+    required this.acceptedCategories,
+    required this.description,
+    required this.coverImageUrl,
+    required this.registrationStatus,
+    required this.whatsappNumber,
+    required this.pixKey,
+    required this.pixKeyType,
+    required this.featured,
+  });
+
+  Ong copyWith({RegistrationStatus? registrationStatus}) {
+    return Ong(
+      id: id,
+      email: email,
+      name: name,
+      taxID: taxID,
+      address: address,
+      causes: causes,
+      acceptedCategories: acceptedCategories,
+      description: description,
+      coverImageUrl: coverImageUrl,
+      registrationStatus: registrationStatus ?? this.registrationStatus,
+      whatsappNumber: whatsappNumber,
+      pixKey: pixKey,
+      pixKeyType: pixKeyType,
+      featured: featured,
+    );
+  }
+
+  factory Ong.fromJson(Map<String, dynamic> json) {
+    return Ong(
+      id: json['id'] as String,
+      email: json['email'] as String,
+      name: json['name'] as String,
+      taxID: json['taxID'] as String,
+      address: Address.fromJson(json['address'] as Map<String, dynamic>),
+      causes: [
+        for (final cause in json['causes'] as List<dynamic>)
+          Cause.values.byName(cause as String),
+      ],
+      acceptedCategories: [
+        for (final category in json['acceptedCategories'] as List<dynamic>)
+          ItemDonationCategory.values.byName(category as String),
+      ],
+      description: json['description'] as String,
+      coverImageUrl: json['coverImageUrl'] as String,
+      registrationStatus: RegistrationStatus.values.byName(
+        json['registrationStatus'] as String,
+      ),
+      whatsappNumber: json['whatsappNumber'] as String,
+      pixKey: json['pixKey'] as String,
+      pixKeyType: PixKeyType.values.byName(json['pixKeyType'] as String),
+      featured: json['featured'] as bool? ?? false,
+    );
+  }
+}

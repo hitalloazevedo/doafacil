@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'core/data/auth_repository.dart';
+import 'core/models/user/admin.dart';
+import 'core/models/user/user.dart';
+import 'core/session/app_session.dart';
 import 'core/theme/app_button_styles.dart';
 import 'core/theme/app_colors.dart';
 import 'login/widgets/email_field.dart';
@@ -7,10 +11,20 @@ import 'login/widgets/google_sign_in_button.dart';
 import 'login/widgets/login_header.dart';
 import 'login/widgets/login_image_placeholder.dart';
 import 'login/widgets/or_divider.dart';
+import 'navigation/app_shell.dart';
 import 'login/widgets/password_field.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({
+    super.key,
+    this.authRepository = const AuthRepository(),
+    this.session,
+  });
+
+  final AuthRepository authRepository;
+
+  /// Defaults to [AppSession.shared].
+  final AppSession? session;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -32,10 +46,24 @@ class _LoginPageState extends State<LoginPage> {
     // TODO: integrar com google_sign_in
   }
 
-  void _handleEmailSubmit() {
-    if (_formKey.currentState!.validate()) {
-      // TODO: integrar com autenticação por e-mail/senha
+  Future<void> _handleEmailSubmit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final user = await widget.authRepository.signIn(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    if (!mounted) return;
+
+    if (user is Admin) {
+      final session = widget.session ?? AppSession.shared;
+      session.setRole(UserType.admin);
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => AppShell(session: session)),
+        (route) => false,
+      );
     }
+    // TODO: integrar com autenticação por e-mail/senha dos demais perfis
   }
 
   @override

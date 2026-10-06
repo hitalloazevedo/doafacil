@@ -1,34 +1,40 @@
 import 'package:flutter/material.dart';
 
 import '../core/data/ong_repository.dart';
-import '../core/models/ong.dart';
+import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
+import '../ong_detail/ong_detail_page.dart';
 import 'widgets/ong_highlight_card.dart';
-import 'widgets/open_donation_cta_card.dart';
+
+const _tabIndex = 0;
 
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     this.onViewAllOngs,
-    this.ongRepository = const OngRepository(),
+    this.onSelectTab,
+    this.ongRepository,
   });
 
   final VoidCallback? onViewAllOngs;
-  final OngRepository ongRepository;
+  final ValueChanged<int>? onSelectTab;
+  final OngRepository? ongRepository;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  late final Future<List<Ong>> _ongsFuture = widget.ongRepository.fetchOngs();
-
-  void _handleOpenDonation() {
-    // TODO: navegar para o fluxo de doação aberta
-  }
+  late final Future<List<Ong>> _ongsFuture =
+      (widget.ongRepository ?? OngRepository.shared).fetchOngs();
 
   void _handleViewOngProfile(Ong ong) {
-    // TODO: navegar para o perfil da ONG
+    openOngDetail(
+      context,
+      ong,
+      currentTab: _tabIndex,
+      onSelectTab: widget.onSelectTab,
+    );
   }
 
   @override
@@ -59,8 +65,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 24),
-          OpenDonationCtaCard(onPressed: _handleOpenDonation),
-          const SizedBox(height: 28),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
