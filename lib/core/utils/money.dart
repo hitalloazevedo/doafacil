@@ -9,9 +9,16 @@ int? parseAmountToCents(String input) {
   return reais * 100 + int.parse(centsText);
 }
 
-/// Formats cents as "R$ 10,00".
+/// Formats cents as "R$ 10,00" (with thousands separators: "R$ 4.250,00").
 String formatCents(int cents) {
   final reais = cents ~/ 100;
   final rest = (cents % 100).toString().padLeft(2, '0');
-  return 'R\$ $reais,$rest';
+  final digits = reais.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    final fromEnd = digits.length - i;
+    buffer.write(digits[i]);
+    if (fromEnd > 1 && fromEnd % 3 == 1) buffer.write('.');
+  }
+  return 'R\$ $buffer,$rest';
 }

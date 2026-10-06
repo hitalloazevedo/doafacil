@@ -25,5 +25,6 @@ void main() {
     expect(formatCents(1000), 'R\$ 10,00');
     expect(formatCents(2550), 'R\$ 25,50');
     expect(formatCents(5), 'R\$ 0,05');
+    expect(formatCents(425000), 'R\$ 4.250,00');
   });
 }

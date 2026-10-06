@@ -37,21 +37,32 @@ class Ong extends User {
     required this.featured,
   });
 
-  Ong copyWith({RegistrationStatus? registrationStatus}) {
+  Ong copyWith({
+    String? email,
+    Address? address,
+    List<Cause>? causes,
+    List<ItemDonationCategory>? acceptedCategories,
+    String? description,
+    String? coverImageUrl,
+    RegistrationStatus? registrationStatus,
+    String? whatsappNumber,
+    String? pixKey,
+    PixKeyType? pixKeyType,
+  }) {
     return Ong(
       id: id,
-      email: email,
+      email: email ?? this.email,
       name: name,
       taxID: taxID,
-      address: address,
-      causes: causes,
-      acceptedCategories: acceptedCategories,
-      description: description,
-      coverImageUrl: coverImageUrl,
+      address: address ?? this.address,
+      causes: causes ?? this.causes,
+      acceptedCategories: acceptedCategories ?? this.acceptedCategories,
+      description: description ?? this.description,
+      coverImageUrl: coverImageUrl ?? this.coverImageUrl,
       registrationStatus: registrationStatus ?? this.registrationStatus,
-      whatsappNumber: whatsappNumber,
-      pixKey: pixKey,
-      pixKeyType: pixKeyType,
+      whatsappNumber: whatsappNumber ?? this.whatsappNumber,
+      pixKey: pixKey ?? this.pixKey,
+      pixKeyType: pixKeyType ?? this.pixKeyType,
       featured: featured,
     );
   }

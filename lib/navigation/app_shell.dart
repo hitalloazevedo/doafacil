@@ -7,10 +7,11 @@ import '../core/theme/app_colors.dart';
 import '../core/widgets/app_logo_bar.dart';
 import '../donations/donations_page.dart';
 import '../home/home_page.dart';
+import '../my_ong/my_ong_page.dart';
 import '../profile/profile_page.dart';
+import '../received/received_page.dart';
 import '../search/search_page.dart';
 import 'widgets/app_bottom_nav_bar.dart';
-import 'widgets/placeholder_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, this.session});
@@ -75,19 +76,19 @@ class _AppShellState extends State<AppShell> {
         profile,
       ],
       UserType.ong => [
-        const _ShellTab(
-          BottomNavItemData(
+        _ShellTab(
+          const BottomNavItemData(
             icon: Icons.storefront_outlined,
             label: 'Minha ONG',
           ),
-          PlaceholderPage(icon: Icons.storefront_outlined, title: 'Minha ONG'),
+          MyOngPage(session: _session),
         ),
-        const _ShellTab(
-          BottomNavItemData(icon: Icons.inbox_outlined, label: 'Recebidas'),
-          PlaceholderPage(
+        _ShellTab(
+          const BottomNavItemData(
             icon: Icons.inbox_outlined,
-            title: 'Doações recebidas',
+            label: 'Recebidas',
           ),
+          ReceivedPage(session: _session),
         ),
         profile,
       ],
