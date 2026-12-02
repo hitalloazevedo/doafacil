@@ -2,7 +2,7 @@
 set -euo pipefail
 
 staged_dart_files() {
-  git diff --cached --name-only --diff-filter=ACM -- '*.dart'
+  git diff --cached --name-only --diff-filter=ACM -- 'app/*.dart'
 }
 
 files="$(staged_dart_files)"
@@ -19,4 +19,4 @@ echo "$files" | xargs dart format --set-exit-if-changed --output=none || {
 }
 
 echo "Running flutter analyze..."
-flutter analyze
+(cd app && flutter analyze)

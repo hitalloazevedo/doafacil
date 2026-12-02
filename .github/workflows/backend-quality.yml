@@ -1,0 +1,73 @@
+name: Backend Quality
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - 'openapi.yaml'
+      - '.github/workflows/backend-quality.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'openapi.yaml'
+      - '.github/workflows/backend-quality.yml'
+
+jobs:
+  test:
+    name: Backend lint and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: doafacil
+          POSTGRES_PASSWORD: doafacil
+          POSTGRES_DB: doafacil
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U doafacil"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://doafacil:doafacil@localhost:5432/doafacil
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else
+      JWT_EXPIRES_IN: 7d
+      SEED_PASSWORD: ci-seed-password
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Até a US-00 criar o projeto Node, backend/ só tem a especificação.
+      - name: Skip until the backend project exists
+        if: hashFiles('backend/package.json') == ''
+        run: echo "backend/package.json ainda não existe; nada para verificar."
+
+      - name: Set up Node.js
+        if: hashFiles('backend/package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        if: hashFiles('backend/package.json') != ''
+        run: npm ci
+
+      - name: Generate Prisma client
+        if: hashFiles('backend/package.json') != ''
+        run: npx prisma generate
+
+      - name: Lint
+        if: hashFiles('backend/package.json') != ''
+        run: npm run lint
+
+      - name: Run tests
+        if: hashFiles('backend/package.json') != ''
+        run: npm test
