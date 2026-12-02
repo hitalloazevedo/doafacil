@@ -125,10 +125,10 @@ class AdminPage extends StatelessWidget {
                     onApprove:
                         state.selectedStatus == RegistrationStatus.pending
                         ? () => _decide(context, ong, OngDecision.approve)
-                        : () => _openDetails(context, ong),
+                        : null,
                     onReject: state.selectedStatus == RegistrationStatus.pending
                         ? () => _decide(context, ong, OngDecision.reject)
-                        : () => _openDetails(context, ong),
+                        : null,
                     onTap: () => _openDetails(context, ong),
                   ),
                   const SizedBox(height: 16),

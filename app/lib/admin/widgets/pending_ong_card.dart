@@ -11,14 +11,17 @@ class PendingOngCard extends StatelessWidget {
   const PendingOngCard({
     super.key,
     required this.ong,
-    required this.onApprove,
-    required this.onReject,
+    this.onApprove,
+    this.onReject,
     required this.onTap,
   });
 
   final Ong ong;
-  final VoidCallback onApprove;
-  final VoidCallback onReject;
+
+  /// Approve/reject actions. When either is null the decision buttons are
+  /// hidden — e.g. for ONGs already approved or rejected.
+  final VoidCallback? onApprove;
+  final VoidCallback? onReject;
   final VoidCallback onTap;
 
   @override
@@ -81,12 +84,14 @@ class PendingOngCard extends StatelessWidget {
                     CauseTag(label: category.label, icon: category.icon),
                 ],
               ),
-              const SizedBox(height: 16),
-              OngDecisionButtons(
-                idSuffix: ong.id,
-                onApprove: onApprove,
-                onReject: onReject,
-              ),
+              if (onApprove != null && onReject != null) ...[
+                const SizedBox(height: 16),
+                OngDecisionButtons(
+                  idSuffix: ong.id,
+                  onApprove: onApprove!,
+                  onReject: onReject!,
+                ),
+              ],
             ],
           ),
         ),

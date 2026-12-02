@@ -16,13 +16,23 @@ extension OngDecisionUi on OngDecision {
     OngDecision.reject => 'Rejeitar cadastro?',
   };
 
-  String _message(Ong ong) => switch (this) {
-    OngDecision.approve =>
-      '${ong.name} passará a aparecer na busca e poderá receber doações.',
-    OngDecision.reject =>
-      'O cadastro de ${ong.name} será rejeitado e a ONG não aparecerá na '
-          'busca.',
-  };
+  String _message(Ong ong) {
+    final wasApproved = ong.registrationStatus == RegistrationStatus.approved;
+    final wasRejected = ong.registrationStatus == RegistrationStatus.rejected;
+    return switch (this) {
+      OngDecision.approve when wasRejected =>
+        'O cadastro de ${ong.name} será reaprovado e a ONG voltará a aparecer '
+            'na busca e poderá receber doações.',
+      OngDecision.approve =>
+        '${ong.name} passará a aparecer na busca e poderá receber doações.',
+      OngDecision.reject when wasApproved =>
+        'A aprovação de ${ong.name} será revertida: a ONG deixará de aparecer '
+            'na busca e de receber doações.',
+      OngDecision.reject =>
+        'O cadastro de ${ong.name} será rejeitado e a ONG não aparecerá na '
+            'busca.',
+    };
+  }
 
   String resultMessage(Ong ong) => switch (this) {
     OngDecision.approve => '${ong.name} aprovada',

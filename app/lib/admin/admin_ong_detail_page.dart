@@ -13,7 +13,6 @@ import '../core/widgets/cause_tag.dart';
 import '../donate/item_category_ui.dart';
 import 'ong_decision.dart';
 import 'registration_status_ui.dart';
-import 'widgets/ong_decision_buttons.dart';
 
 /// Full registration data of an ONG, for the admin to review. Pops with the
 /// [OngDecision] once the admin approves or rejects it.
@@ -51,10 +50,48 @@ class AdminOngDetailPage extends StatelessWidget {
     }
   }
 
+  /// Decision buttons for the current registration status. Approved ONGs can
+  /// be reverted to rejected, and rejected ones re-approved, so no state is a
+  /// dead end.
+  Widget? _actionBar(BuildContext context) {
+    final approve = _FullWidthActionButton(
+      key: const ValueKey('approve-'),
+      label: ong.registrationStatus == RegistrationStatus.rejected
+          ? 'Reaprovar cadastro'
+          : 'Aprovar cadastro',
+      filled: true,
+      onPressed: () => _decide(context, OngDecision.approve),
+    );
+    final reject = _FullWidthActionButton(
+      key: const ValueKey('reject-'),
+      label: ong.registrationStatus == RegistrationStatus.approved
+          ? 'Reverter aprovação'
+          : 'Rejeitar cadastro',
+      filled: false,
+      onPressed: () => _decide(context, OngDecision.reject),
+    );
+
+    final children = switch (ong.registrationStatus) {
+      RegistrationStatus.pending => [
+        Expanded(child: approve),
+        const SizedBox(width: 12),
+        Expanded(child: reject),
+      ],
+      RegistrationStatus.approved => [Expanded(child: reject)],
+      RegistrationStatus.rejected => [Expanded(child: approve)],
+    };
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Row(children: children),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final address = ong.address;
-    final isPending = ong.registrationStatus == RegistrationStatus.pending;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -138,19 +175,54 @@ class AdminOngDetailPage extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: isPending
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: OngDecisionButtons(
-                  approveLabel: 'Aprovar cadastro',
-                  rejectLabel: 'Rejeitar cadastro',
-                  onApprove: () => _decide(context, OngDecision.approve),
-                  onReject: () => _decide(context, OngDecision.reject),
-                ),
-              ),
-            )
-          : null,
+      bottomNavigationBar: _actionBar(context),
+    );
+  }
+}
+
+/// A single full-width action button used by the detail page's action bar.
+class _FullWidthActionButton extends StatelessWidget {
+  const _FullWidthActionButton({
+    super.key,
+    required this.label,
+    required this.filled,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool filled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
+    const textStyle = TextStyle(fontWeight: FontWeight.bold);
+
+    if (filled) {
+      return ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          backgroundColor: AppColors.navSelectedForeground,
+          foregroundColor: Colors.white,
+          textStyle: textStyle,
+          shape: shape,
+        ),
+        child: Text(label),
+      );
+    }
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        foregroundColor: AppColors.error,
+        side: const BorderSide(color: AppColors.error),
+        textStyle: textStyle,
+        shape: shape,
+      ),
+      child: Text(label),
     );
   }
 }

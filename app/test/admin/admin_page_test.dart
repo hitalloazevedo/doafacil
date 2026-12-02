@@ -101,4 +101,118 @@ void main() {
     expect(find.byType(AdminOngDetailPage), findsNothing);
     expect(find.text('ONG Alfa'), findsNothing);
   });
+
+  testWidgets('approved tab lists ONGs without approve/reject buttons', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      pending: [
+        buildOng(
+          id: 'c',
+          name: 'ONG Aprovada',
+          status: RegistrationStatus.approved,
+        ),
+      ],
+    );
+
+    // Default filter is "pending", so the approved ONG is hidden at first.
+    expect(find.text('ONG Aprovada'), findsNothing);
+
+    await tester.tap(find.text('Aprovada'));
+    await tester.pumpAndSettle();
+
+    // The card is listed, but the decision buttons must not be rendered.
+    expect(find.text('ONG Aprovada'), findsOneWidget);
+    expect(find.byKey(const ValueKey('approve-c')), findsNothing);
+    expect(find.byKey(const ValueKey('reject-c')), findsNothing);
+  });
+
+  testWidgets('rejected tab lists ONGs without approve/reject buttons', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      pending: [
+        buildOng(
+          id: 'd',
+          name: 'ONG Rejeitada',
+          status: RegistrationStatus.rejected,
+        ),
+      ],
+    );
+
+    await tester.tap(find.text('Rejeitada'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ONG Rejeitada'), findsOneWidget);
+    expect(find.byKey(const ValueKey('approve-d')), findsNothing);
+    expect(find.byKey(const ValueKey('reject-d')), findsNothing);
+  });
+
+  testWidgets('an approved ONG can be reverted from its details', (
+    tester,
+  ) async {
+    final provider = await _pump(
+      tester,
+      pending: [
+        buildOng(
+          id: 'c',
+          name: 'ONG Aprovada',
+          status: RegistrationStatus.approved,
+        ),
+      ],
+    );
+
+    await tester.tap(find.text('Aprovada'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ONG Aprovada'));
+    await tester.pumpAndSettle();
+
+    // Only the revert (reject) action is offered; no approve button.
+    expect(find.text('Reverter aprovação'), findsOneWidget);
+    expect(find.text('Aprovar cadastro'), findsNothing);
+    expect(find.text('Reaprovar cadastro'), findsNothing);
+
+    await tester.tap(find.text('Reverter aprovação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+
+    expect(provider.rejectedIds, ['c']);
+    expect(find.byType(AdminOngDetailPage), findsNothing);
+  });
+
+  testWidgets('a rejected ONG can be re-approved from its details', (
+    tester,
+  ) async {
+    final provider = await _pump(
+      tester,
+      pending: [
+        buildOng(
+          id: 'd',
+          name: 'ONG Rejeitada',
+          status: RegistrationStatus.rejected,
+        ),
+      ],
+    );
+
+    await tester.tap(find.text('Rejeitada'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ONG Rejeitada'));
+    await tester.pumpAndSettle();
+
+    // Only the re-approve action is offered; no reject button.
+    expect(find.text('Reaprovar cadastro'), findsOneWidget);
+    expect(find.text('Rejeitar cadastro'), findsNothing);
+    expect(find.text('Reverter aprovação'), findsNothing);
+
+    await tester.tap(find.text('Reaprovar cadastro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar'));
+    await tester.pumpAndSettle();
+
+    expect(provider.approvedIds, ['d']);
+    expect(find.byType(AdminOngDetailPage), findsNothing);
+  });
 }
