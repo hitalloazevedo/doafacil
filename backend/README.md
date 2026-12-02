@@ -49,6 +49,21 @@ npm run start:dev
 
 A API sobe em `http://localhost:3000` com Swagger em `http://localhost:3000/api/docs`.
 
+### Porta do Postgres
+
+O `docker compose` publica o Postgres na porta `5432` do host por padrão. Se essa porta
+já estiver ocupada por outro projeto, defina `POSTGRES_HOST_PORT` no `.env` (por exemplo
+`5433`) e use a mesma porta na `DATABASE_URL`:
+
+```
+POSTGRES_HOST_PORT=5433
+DATABASE_URL="postgresql://doafacil:doafacil@localhost:5433/doafacil"
+```
+
+Sem isso, o container não sobe (`Bind for :::5432 failed: port is already allocated`) e
+o Prisma acaba conectando no Postgres errado — o erro aparece como
+`P1000: Authentication failed against database server at localhost`.
+
 ## Testar com o app
 
 O app Flutter aponta para `http://localhost:3000/api/v1` (no emulador Android, `http://10.0.2.2:3000/api/v1`). Para outra URL, de dentro de `app/`:

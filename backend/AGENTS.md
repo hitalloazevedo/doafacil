@@ -189,6 +189,7 @@ Cada execução de testes, e cada worker do Vitest dentro dela, usa um schema pr
 | Variável | Exemplo |
 | --- | --- |
 | `PORT` | `3000` |
+| `POSTGRES_HOST_PORT` | `5432` (porta do host publicada pelo `docker compose`; mudar se já estiver ocupada, e mudar a `DATABASE_URL` junto) |
 | `DATABASE_URL` | `postgresql://doafacil:doafacil@localhost:5432/doafacil` |
 | `JWT_SECRET` | texto longo e aleatório (nunca commitado) |
 | `JWT_EXPIRES_IN` | `7d` |
