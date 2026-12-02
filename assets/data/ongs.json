@@ -8,7 +8,7 @@
     "causes": [
       "animals"
     ],
-    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "coverImageUrl": "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=900&q=80",
     "address": {
       "street": "Rua das Acácias, 120",
       "city": "São Paulo",
@@ -20,6 +20,7 @@
     "pixKeyType": "random",
     "registrationStatus": "approved",
     "featured": true,
+    "monthlyCompletedDonations": 18,
     "acceptedCategories": [
       "food",
       "hygiene",
@@ -35,7 +36,7 @@
     "causes": [
       "hunger"
     ],
-    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "coverImageUrl": "https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=80",
     "address": {
       "street": "Av. Brasil, 450",
       "city": "Campinas",
@@ -47,6 +48,7 @@
     "pixKeyType": "cnpj",
     "registrationStatus": "approved",
     "featured": true,
+    "monthlyCompletedDonations": 24,
     "acceptedCategories": [
       "food"
     ]
@@ -60,7 +62,7 @@
     "causes": [
       "hunger"
     ],
-    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "coverImageUrl": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=900&q=80",
     "address": {
       "street": "Rua da Esperança, 88",
       "city": "Campinas",
@@ -72,6 +74,7 @@
     "pixKeyType": "email",
     "registrationStatus": "approved",
     "featured": false,
+    "monthlyCompletedDonations": 11,
     "acceptedCategories": [
       "food",
       "hygiene"
@@ -86,7 +89,7 @@
     "causes": [
       "homelessness"
     ],
-    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "coverImageUrl": "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=900&q=80",
     "address": {
       "street": "Rua do Comércio, 301",
       "city": "Sorocaba",
@@ -98,6 +101,7 @@
     "pixKeyType": "phone",
     "registrationStatus": "approved",
     "featured": false,
+    "monthlyCompletedDonations": 9,
     "acceptedCategories": [
       "clothing"
     ]
@@ -112,7 +116,7 @@
       "children",
       "education"
     ],
-    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "coverImageUrl": "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=900&q=80",
     "address": {
       "street": "Rua das Flores, 57",
       "city": "Limeira",
@@ -124,6 +128,7 @@
     "pixKeyType": "random",
     "registrationStatus": "approved",
     "featured": false,
+    "monthlyCompletedDonations": 14,
     "acceptedCategories": [
       "toys",
       "other"
@@ -142,7 +147,7 @@
       "medicine",
       "hygiene"
     ],
-    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "coverImageUrl": "https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=900&q=80",
     "address": {
       "street": "Rua da Saúde, 210",
       "city": "Campinas",
@@ -153,7 +158,8 @@
     "pixKey": "contato@saude-solidaria.org",
     "pixKeyType": "email",
     "registrationStatus": "pending",
-    "featured": false
+    "featured": false,
+    "monthlyCompletedDonations": 0
   },
   {
     "id": "quintal-educativo",
@@ -169,7 +175,7 @@
       "toys",
       "other"
     ],
-    "coverImageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10",
+    "coverImageUrl": "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80",
     "address": {
       "street": "Av. dos Estudantes, 45",
       "city": "Sorocaba",
@@ -180,6 +186,7 @@
     "pixKey": "22.345.678/0001-92",
     "pixKeyType": "cnpj",
     "registrationStatus": "pending",
-    "featured": false
+    "featured": false,
+    "monthlyCompletedDonations": 0
   }
 ]

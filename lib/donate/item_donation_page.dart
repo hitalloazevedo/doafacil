@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-import '../core/data/donation_repository.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../bloc/donor_donations_bloc.dart';
 import '../core/models/donation/item_donation.dart';
 import '../core/models/user/ong.dart';
 import '../core/theme/app_button_styles.dart';
@@ -13,10 +16,9 @@ import 'widgets/donation_tip_card.dart';
 /// Form to create an [ItemDonation] for [ong], offering only the categories
 /// it accepts.
 class ItemDonationPage extends StatefulWidget {
-  const ItemDonationPage({super.key, required this.ong, this.repository});
+  const ItemDonationPage({super.key, required this.ong});
 
   final Ong ong;
-  final DonationRepository? repository;
 
   @override
   State<ItemDonationPage> createState() => _ItemDonationPageState();
@@ -26,9 +28,6 @@ class _ItemDonationPageState extends State<ItemDonationPage> {
   final _descriptionController = TextEditingController();
   ItemDonationCategory? _selectedCategory;
   bool _submitting = false;
-
-  DonationRepository get _repository =>
-      widget.repository ?? DonationRepository.shared;
 
   bool get _canSubmit =>
       !_submitting &&
@@ -43,16 +42,35 @@ class _ItemDonationPageState extends State<ItemDonationPage> {
 
   Future<void> _confirm() async {
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final bloc = context.read<DonorDonationsBloc>();
     setState(() => _submitting = true);
 
-    final donation = await _repository.createItemDonation(
-      ongId: widget.ong.id,
-      category: _selectedCategory!,
-      description: _descriptionController.text.trim(),
+    final completer = Completer<ItemDonation?>();
+    bloc.add(
+      DonorDonationCreateRequested(
+        ongId: widget.ong.id,
+        category: _selectedCategory!,
+        description: _descriptionController.text.trim(),
+        completer: completer,
+      ),
     );
 
-    // The form is done once the intention is registered: whatever the donor
-    // picks on the confirmation page (or null for "back") is passed on.
+    final donation = await completer.future;
+    if (!mounted) return;
+
+    if (donation == null) {
+      setState(() => _submitting = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            bloc.state.errorMessage ?? 'Não foi possível registrar a doação.',
+          ),
+        ),
+      );
+      return;
+    }
+
     final nextTab = await navigator.push<int>(
       MaterialPageRoute(
         builder: (_) =>
@@ -131,9 +149,12 @@ class _ItemDonationPageState extends State<ItemDonationPage> {
               ElevatedButton(
                 onPressed: _canSubmit ? _confirm : null,
                 style: AppButtonStyles.primary,
-                child: const Text(
-                  'Confirmar Doação',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                child: Text(
+                  _submitting ? 'Registrando...' : 'Confirmar Doação',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],

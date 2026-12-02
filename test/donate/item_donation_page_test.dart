@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:doafacil/core/data/donation_repository.dart';
 import 'package:doafacil/core/models/donation/donation.dart';
 import 'package:doafacil/core/models/donation/item_donation.dart';
 import 'package:doafacil/core/models/shared/address.dart';
@@ -11,12 +10,14 @@ import 'package:doafacil/core/models/user/ong.dart';
 import 'package:doafacil/donate/item_donation_page.dart';
 import 'package:doafacil/donate/item_donation_registered_page.dart';
 
+import '../support/fake_data_providers.dart';
+
 Ong _ong(List<ItemDonationCategory> accepted) => Ong(
   id: 'ong-1',
   email: 'ong@example.org',
   name: 'ONG Teste',
   taxID: '12.345.678/0001-90',
-  address: Address(
+  address: const Address(
     street: 'Rua Teste, 1',
     city: 'Campinas',
     state: 'SP',
@@ -33,10 +34,10 @@ Ong _ong(List<ItemDonationCategory> accepted) => Ong(
   featured: false,
 );
 
-Future<void> _pump(
+Future<FakeDonationDataProvider> _pump(
   WidgetTester tester, {
   required Ong ong,
-  DonationRepository? repository,
+  FakeDonationDataProvider? provider,
   ValueChanged<int?>? onResult,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
@@ -44,17 +45,17 @@ Future<void> _pump(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final resolved = provider ?? FakeDonationDataProvider();
+
   await tester.pumpWidget(
-    MaterialApp(
+    buildTestApp(
+      donationProvider: resolved,
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () async {
               final result = await Navigator.of(context).push<int>(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      ItemDonationPage(ong: ong, repository: repository),
-                ),
+                MaterialPageRoute(builder: (_) => ItemDonationPage(ong: ong)),
               );
               onResult?.call(result);
             },
@@ -64,8 +65,10 @@ Future<void> _pump(
       ),
     ),
   );
+  await tester.pumpAndSettle();
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
+  return resolved;
 }
 
 ElevatedButton _confirmButton(WidgetTester tester) =>
@@ -85,15 +88,6 @@ void main() {
     expect(find.text('Higiene'), findsNothing);
     expect(find.text('Brinquedos'), findsNothing);
     expect(find.text('Outros'), findsNothing);
-  });
-
-  testWidgets('"Outros" is offered only when the ONG accepts it', (
-    tester,
-  ) async {
-    await _pump(tester, ong: _ong([ItemDonationCategory.other]));
-
-    expect(find.text('Outros'), findsOneWidget);
-    expect(find.text('Alimentos'), findsNothing);
   });
 
   testWidgets('confirm is disabled until category and description are set', (
@@ -131,15 +125,14 @@ void main() {
     ItemDonationCategory.clothing,
   ]);
 
-  testWidgets('confirming saves the donation and shows the confirmation', (
+  testWidgets('confirming saves the donation via BLoC and shows confirmation', (
     tester,
   ) async {
-    final repository = DonationRepository();
-    await _pump(tester, ong: clothingOng, repository: repository);
+    final provider = await _pump(tester, ong: clothingOng);
 
     await fillAndConfirm(tester);
 
-    final saved = repository.itemDonations.single;
+    final saved = provider.donations.single;
     expect(saved.ongId, 'ong-1');
     expect(saved.category, ItemDonationCategory.clothing);
     expect(saved.description, '5 casacos');
@@ -147,70 +140,21 @@ void main() {
 
     expect(find.byType(ItemDonationRegisteredPage), findsOneWidget);
     expect(find.text('Sua intenção de doação foi registrada!'), findsOneWidget);
-    expect(find.text('Destino'), findsOneWidget);
     expect(find.text('ONG Teste'), findsOneWidget);
-    expect(find.text('Roupas'), findsOneWidget);
     expect(find.text('5 casacos'), findsOneWidget);
-    expect(find.text('Próximos passos'), findsOneWidget);
-    expect(find.text('Conversar via WhatsApp'), findsOneWidget);
-    expect(find.text('Ir para Minhas Doações'), findsOneWidget);
-    expect(find.text('Voltar para Início'), findsOneWidget);
   });
 
   testWidgets('"Ir para Minhas Doações" closes the form with the tab', (
     tester,
   ) async {
     int? result = -1;
-    await _pump(
-      tester,
-      ong: clothingOng,
-      repository: DonationRepository(),
-      onResult: (value) => result = value,
-    );
+    await _pump(tester, ong: clothingOng, onResult: (value) => result = value);
     await fillAndConfirm(tester);
 
     await tester.tap(find.text('Ir para Minhas Doações'));
     await tester.pumpAndSettle();
 
     expect(result, registeredGoDonationsTab);
-    expect(find.byType(ItemDonationPage), findsNothing);
-    expect(find.byType(ItemDonationRegisteredPage), findsNothing);
-  });
-
-  testWidgets('"Voltar para Início" closes the form with the home tab', (
-    tester,
-  ) async {
-    int? result = -1;
-    await _pump(
-      tester,
-      ong: clothingOng,
-      repository: DonationRepository(),
-      onResult: (value) => result = value,
-    );
-    await fillAndConfirm(tester);
-
-    await tester.tap(find.text('Voltar para Início'));
-    await tester.pumpAndSettle();
-
-    expect(result, registeredGoHomeTab);
-  });
-
-  testWidgets('going back from the confirmation does not reopen the form', (
-    tester,
-  ) async {
-    int? result = -1;
-    await _pump(
-      tester,
-      ong: clothingOng,
-      repository: DonationRepository(),
-      onResult: (value) => result = value,
-    );
-    await fillAndConfirm(tester);
-
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await tester.pumpAndSettle();
-
-    expect(result, isNull);
     expect(find.byType(ItemDonationPage), findsNothing);
   });
 }

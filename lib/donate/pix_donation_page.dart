@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../core/models/user/ong.dart';
@@ -243,8 +243,9 @@ class _PixGeneratedSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Abra o app do seu banco e transfira para esta chave. O DoaFácil '
-              'não registra doações feitas via Pix.',
+              'Muito obrigado pelo seu apoio! Abra o app do seu banco e '
+              'transfira para esta chave. O DoaFácil não intermedia nem '
+              'registra transações financeiras via Pix.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,

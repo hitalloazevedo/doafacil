@@ -19,6 +19,7 @@ class Ong extends User {
   final PixKeyType pixKeyType;
   final RegistrationStatus registrationStatus;
   final bool featured;
+  final int monthlyCompletedDonations;
 
   Ong({
     required super.id,
@@ -35,6 +36,7 @@ class Ong extends User {
     required this.pixKey,
     required this.pixKeyType,
     required this.featured,
+    this.monthlyCompletedDonations = 0,
   });
 
   Ong copyWith({
@@ -48,6 +50,8 @@ class Ong extends User {
     String? whatsappNumber,
     String? pixKey,
     PixKeyType? pixKeyType,
+    bool? featured,
+    int? monthlyCompletedDonations,
   }) {
     return Ong(
       id: id,
@@ -63,7 +67,9 @@ class Ong extends User {
       whatsappNumber: whatsappNumber ?? this.whatsappNumber,
       pixKey: pixKey ?? this.pixKey,
       pixKeyType: pixKeyType ?? this.pixKeyType,
-      featured: featured,
+      featured: featured ?? this.featured,
+      monthlyCompletedDonations:
+          monthlyCompletedDonations ?? this.monthlyCompletedDonations,
     );
   }
 
@@ -75,22 +81,48 @@ class Ong extends User {
       taxID: json['taxID'] as String,
       address: Address.fromJson(json['address'] as Map<String, dynamic>),
       causes: [
-        for (final cause in json['causes'] as List<dynamic>)
+        for (final cause in (json['causes'] as List<dynamic>? ?? const []))
           Cause.values.byName(cause as String),
       ],
       acceptedCategories: [
-        for (final category in json['acceptedCategories'] as List<dynamic>)
+        for (final category
+            in (json['acceptedCategories'] as List<dynamic>? ?? const []))
           ItemDonationCategory.values.byName(category as String),
       ],
-      description: json['description'] as String,
-      coverImageUrl: json['coverImageUrl'] as String,
+      description: json['description'] as String? ?? '',
+      coverImageUrl: json['coverImageUrl'] as String? ?? '',
       registrationStatus: RegistrationStatus.values.byName(
-        json['registrationStatus'] as String,
+        json['registrationStatus'] as String? ?? 'pending',
       ),
-      whatsappNumber: json['whatsappNumber'] as String,
-      pixKey: json['pixKey'] as String,
-      pixKeyType: PixKeyType.values.byName(json['pixKeyType'] as String),
+      whatsappNumber: json['whatsappNumber'] as String? ?? '',
+      pixKey: json['pixKey'] as String? ?? '',
+      pixKeyType: PixKeyType.values.byName(
+        json['pixKeyType'] as String? ?? 'random',
+      ),
       featured: json['featured'] as bool? ?? false,
+      monthlyCompletedDonations: json['monthlyCompletedDonations'] as int? ?? 0,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'email': email,
+      'name': name,
+      'taxID': taxID,
+      'address': address.toJson(),
+      'causes': [for (final cause in causes) cause.name],
+      'acceptedCategories': [
+        for (final category in acceptedCategories) category.name,
+      ],
+      'description': description,
+      'coverImageUrl': coverImageUrl,
+      'registrationStatus': registrationStatus.name,
+      'whatsappNumber': whatsappNumber,
+      'pixKey': pixKey,
+      'pixKeyType': pixKeyType.name,
+      'featured': featured,
+      'monthlyCompletedDonations': monthlyCompletedDonations,
+    };
   }
 }

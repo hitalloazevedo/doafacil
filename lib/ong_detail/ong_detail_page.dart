@@ -1,6 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../bloc/auth_bloc.dart';
 import '../core/models/user/ong.dart';
+import '../core/models/user/user.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/cause_ui.dart';
 import '../core/widgets/app_back_bar.dart';
@@ -8,6 +12,7 @@ import '../core/widgets/cause_tag.dart';
 import '../donate/item_category_ui.dart';
 import '../donate/item_donation_page.dart';
 import '../donate/pix_donation_page.dart';
+import '../login_page.dart';
 import '../navigation/widgets/app_bottom_nav_bar.dart';
 import 'ong_impact.dart';
 import 'widgets/donate_actions_bar.dart';
@@ -36,28 +41,54 @@ class OngDetailPage extends StatelessWidget {
     super.key,
     required this.ong,
     required this.currentTab,
-    this.impact = OngImpact.placeholder,
+    this.impact,
   });
 
   final Ong ong;
   final int currentTab;
-  final OngImpact impact;
+  final OngImpact? impact;
 
-  void _handleShare() {
-    // TODO: compartilhar o perfil da ONG
-  }
-
-  void _handleViewReport() {
-    // TODO: navegar para o relatório de transparência
+  Future<void> _handleShare(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final shareText =
+        '${ong.name} (${ong.address.city}/${ong.address.state}) — '
+        '${ong.description}\nChave Pix: ${ong.pixKey}';
+    await Clipboard.setData(ClipboardData(text: shareText));
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Informações da ONG copiadas!')),
+    );
   }
 
   Future<void> _handleDonateItem(BuildContext context) async {
     final navigator = Navigator.of(context);
+    var authState = context.read<AuthBloc>().state;
+
+    if (!authState.isAuthenticated) {
+      final loggedIn = await navigator.push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const LoginPage(
+            infoMessage: 'Entre ou crie uma conta de Doador para registrar sua doação de itens.',
+          ),
+        ),
+      );
+      if (loggedIn != true || !context.mounted) return;
+      authState = context.read<AuthBloc>().state;
+    }
+
+    if (authState.role != UserType.donor) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Apenas contas de Doador podem registrar doações.'),
+          ),
+        );
+      }
+      return;
+    }
+
     final nextTab = await navigator.push<int>(
       MaterialPageRoute(builder: (_) => ItemDonationPage(ong: ong)),
     );
-    // The donor chose to leave for another tab: close this page too, which
-    // hands the tab to whoever opened it (see openOngDetail).
     if (nextTab != null) navigator.pop(nextTab);
   }
 
@@ -68,12 +99,16 @@ class OngDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedImpact =
+        impact ??
+        OngImpact(monthlyDonationCount: ong.monthlyCompletedDonations);
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBackBar(
         actions: [
           IconButton(
-            onPressed: _handleShare,
+            onPressed: () => _handleShare(context),
             tooltip: 'Compartilhar',
             icon: const Icon(Icons.share_outlined),
           ),
@@ -122,7 +157,7 @@ class OngDetailPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  ImpactCard(impact: impact, onViewReport: _handleViewReport),
+                  ImpactCard(impact: resolvedImpact),
                   const SizedBox(height: 24),
                   const _SectionTitle('Onde Estamos'),
                   const SizedBox(height: 10),
@@ -141,7 +176,7 @@ class OngDetailPage extends StatelessWidget {
             onDonateMoney: () => _handleDonateMoney(context),
           ),
           AppBottomNavBar(
-            currentIndex: currentTab,
+            currentIndex: currentTab.clamp(0, AppBottomNavBar.items.length - 1),
             onTap: (index) => Navigator.of(context).pop(index),
           ),
         ],

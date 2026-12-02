@@ -1,17 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/money.dart';
 
 class OngSummaryCards extends StatelessWidget {
   const OngSummaryCards({
     super.key,
-    required this.monthlyPixCents,
+    required this.totalCompleted,
     required this.pendingItems,
     required this.receivedThisMonth,
   });
 
-  final int monthlyPixCents;
+  final int totalCompleted;
   final int pendingItems;
   final int receivedThisMonth;
 
@@ -21,11 +20,11 @@ class OngSummaryCards extends StatelessWidget {
       children: [
         _SummaryCard(
           background: AppColors.brand,
-          label: 'Total Arrecadado (Mês)',
-          labelColor: Colors.white.withValues(alpha: 0.8),
-          value: formatCents(monthlyPixCents),
+          label: 'Total de Doações Concluídas',
+          labelColor: Colors.white.withValues(alpha: 0.85),
+          value: '$totalCompleted',
           valueColor: Colors.white,
-          trailingIcon: Icons.payments_outlined,
+          trailingIcon: Icons.volunteer_activism_outlined,
           trailingIconColor: Colors.white.withValues(alpha: 0.25),
         ),
         const SizedBox(height: 12),
@@ -36,18 +35,20 @@ class OngSummaryCards extends StatelessWidget {
           value: '$pendingItems',
           footerIcon: Icons.inventory_2_outlined,
           footerIconColor: AppColors.onCancelText,
-          footer: 'Diversos itens',
+          footer: pendingItems == 1
+              ? '1 entrega pendente de código'
+              : '$pendingItems entregas pendentes de código',
           footerColor: AppColors.onCancelText,
         ),
         const SizedBox(height: 12),
         _SummaryCard(
           background: AppColors.surface,
           bordered: true,
-          label: 'Doações Recebidas (Mês)',
+          label: 'Doações Recebidas (Mês Atual)',
           value: '$receivedThisMonth',
           footerIcon: Icons.check_circle_outline,
           footerIconColor: AppColors.brand,
-          footer: '+15% que mês anterior',
+          footer: 'Confirmadas neste mês',
           footerColor: AppColors.brand,
         ),
       ],
@@ -88,8 +89,8 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 120),
-      padding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(minHeight: 110),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(12),
@@ -120,25 +121,27 @@ class _SummaryCard extends StatelessWidget {
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: valueColor,
                 ),
               ),
               if (footer != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     if (footerIcon != null) ...[
                       Icon(footerIcon, size: 14, color: footerIconColor),
                       const SizedBox(width: 4),
                     ],
-                    Text(
-                      footer!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: footerColor,
+                    Flexible(
+                      child: Text(
+                        footer!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: footerColor,
+                        ),
                       ),
                     ),
                   ],
