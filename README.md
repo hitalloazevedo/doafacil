@@ -1,5 +1,12 @@
 # doafacil
 
+Monorepo do projeto doafacil.
+
+## Estrutura
+
+- `app/` — aplicativo mobile em Flutter.
+- `backend/` — API/serviço backend (NestJS).
+
 ## Estratégia de branches
 
 - **main**: código em produção.
@@ -17,11 +24,11 @@ Regras:
 
 ### Workflow de build (GitHub Actions)
 
-O workflow em `.github/workflows/code-quality.yml` roda a cada push e pull request, garantindo que o projeto pelo menos compila corretamente. As etapas são: `dart format` (formatação), `flutter analyze` (lint), `flutter test` (testes) e `flutter build web` (build).
+O workflow em `.github/workflows/code-quality.yml` roda a cada push e pull request, garantindo que o projeto pelo menos compila corretamente. As etapas rodam dentro de `app/` e são: `dart format` (formatação), `flutter analyze` (lint), `flutter test` (testes) e `flutter build web` (build).
 
 ### Pre-commit hook de lint
 
-O hook em `.githooks/pre-commit` roda localmente antes de cada commit: formata os arquivos `.dart` staged com `dart format` e executa `flutter analyze`, bloqueando o commit caso existam erros de análise.
+O hook em `.githooks/pre-commit` roda localmente antes de cada commit: formata os arquivos `.dart` staged em `app/` com `dart format` e executa `flutter analyze`, bloqueando o commit caso existam erros de análise.
 
 Para habilitar o hook após clonar o repositório, execute:
 
