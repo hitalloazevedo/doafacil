@@ -40,6 +40,13 @@ A API sobe em `http://localhost:3000` com documentação em `http://localhost:30
 | Admin | `admin@doafacil.com`       | `admin123` |
 | ONGs  | e-mail de cada ONG do seed | `ong12345` |
 
+### Contas de teste (desenvolvimento/demo)
+
+| Tipo    | E-mail             | Senha      | Observação                  |
+|---------|--------------------|------------|-----------------------------|
+| Doador  | `doador@teste.com` | `teste123` | João Teste                  |
+| ONG     | `ong@teste.com`    | `teste123` | ONG Teste (já aprovada)     |
+
 ## Scripts
 
 | Script               | Ação                                     |

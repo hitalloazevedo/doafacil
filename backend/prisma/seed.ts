@@ -32,7 +32,12 @@ const ongs: OngSeedData[] = [
     causes: ['animals'],
     coverImageUrl:
       'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10',
-    address: { street: 'Rua das Acácias, 120', city: 'São Paulo', state: 'SP', zipCode: '04101-000' },
+    address: {
+      street: 'Rua das Acácias, 120',
+      city: 'São Paulo',
+      state: 'SP',
+      zipCode: '04101-000',
+    },
     whatsappNumber: '+5519999990001',
     pixKey: 'a1b2c3d4-0000-4000-8000-000000000001',
     pixKeyType: 'random',
@@ -67,7 +72,12 @@ const ongs: OngSeedData[] = [
     causes: ['hunger'],
     coverImageUrl:
       'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10',
-    address: { street: 'Rua da Esperança, 88', city: 'Campinas', state: 'SP', zipCode: '13015-100' },
+    address: {
+      street: 'Rua da Esperança, 88',
+      city: 'Campinas',
+      state: 'SP',
+      zipCode: '13015-100',
+    },
     whatsappNumber: '+5519999990003',
     pixKey: 'contato@mesa-solidaria.org',
     pixKeyType: 'email',
@@ -85,7 +95,12 @@ const ongs: OngSeedData[] = [
     causes: ['homelessness'],
     coverImageUrl:
       'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10',
-    address: { street: 'Rua do Comércio, 301', city: 'Sorocaba', state: 'SP', zipCode: '18010-000' },
+    address: {
+      street: 'Rua do Comércio, 301',
+      city: 'Sorocaba',
+      state: 'SP',
+      zipCode: '18010-000',
+    },
     whatsappNumber: '+5519999990004',
     pixKey: '+5519999990004',
     pixKeyType: 'phone',
@@ -134,12 +149,16 @@ const ongs: OngSeedData[] = [
     email: 'contato@quintal-educativo.org',
     name: 'Quintal Educativo',
     taxID: '22.345.678/0001-92',
-    description:
-      'Reforço escolar e oficinas culturais para crianças de comunidades da periferia.',
+    description: 'Reforço escolar e oficinas culturais para crianças de comunidades da periferia.',
     causes: ['education', 'children'],
     coverImageUrl:
       'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10',
-    address: { street: 'Av. dos Estudantes, 45', city: 'Sorocaba', state: 'SP', zipCode: '18020-000' },
+    address: {
+      street: 'Av. dos Estudantes, 45',
+      city: 'Sorocaba',
+      state: 'SP',
+      zipCode: '18020-000',
+    },
     whatsappNumber: '+5519999990007',
     pixKey: '22.345.678/0001-92',
     pixKeyType: 'cnpj',
@@ -170,6 +189,65 @@ async function main() {
     },
   });
   console.log(`  ✅ Admin created: ${adminUser.email}`);
+
+  // Seed a test donor account (for development / demo)
+  const testDonorHash = await bcrypt.hash('teste123', SALT_ROUNDS);
+  const testDonor = await prisma.user.upsert({
+    where: { email: 'doador@teste.com' },
+    update: {},
+    create: {
+      email: 'doador@teste.com',
+      passwordHash: testDonorHash,
+      userType: 'donor',
+      donor: {
+        create: {
+          firstName: 'João',
+          lastName: 'Teste',
+          whatsappNumber: '+5519999991111',
+          street: 'Rua de Teste, 100',
+          city: 'Campinas',
+          state: 'SP',
+          zipCode: '13000-000',
+        },
+      },
+    },
+  });
+  console.log(`  ✅ Test donor created: ${testDonor.email}`);
+
+  // Seed a test ONG account (already approved, for development / demo)
+  const testOngHash = await bcrypt.hash('teste123', SALT_ROUNDS);
+  const testOng = await prisma.user.upsert({
+    where: { email: 'ong@teste.com' },
+    update: {},
+    create: {
+      email: 'ong@teste.com',
+      passwordHash: testOngHash,
+      userType: 'ong',
+      ong: {
+        create: {
+          id: 'ong-teste',
+          email: 'ong@teste.com',
+          name: 'ONG Teste',
+          taxID: '99.999.999/0001-99',
+          description: 'ONG de teste para desenvolvimento e demonstração.',
+          coverImageUrl:
+            'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4i4YJbb56OxdCjCOAWLZduqeXvJlJiChSN6KTdN_DbEmsMh3XvE-LwRa8&s=10',
+          causes: JSON.stringify(['hunger', 'children']),
+          acceptedCategories: JSON.stringify(['food', 'hygiene']),
+          pixKey: 'ong-teste-pix',
+          pixKeyType: 'random',
+          whatsappNumber: '+5519999990000',
+          street: 'Rua das Flores, 200',
+          city: 'Campinas',
+          state: 'SP',
+          zipCode: '13020-000',
+          registrationStatus: 'approved',
+          featured: false,
+        },
+      },
+    },
+  });
+  console.log(`  ✅ Test ONG created: ${testOng.email}`);
 
   // Seed ONGs
   const ongPasswordHash = await bcrypt.hash('ong12345', SALT_ROUNDS);

@@ -46,6 +46,40 @@ Donor buildTestDonor({
 Admin buildTestAdmin() =>
     Admin(id: 'admin-1', email: 'admin@doafacil.com', name: 'Administrador');
 
+/// A mocked ONG account used for the `ong@teste.com` test login. Already
+/// approved so it behaves like a live ONG (appears in search, receives
+/// donations).
+Ong buildTestOng({
+  String id = 'ong-teste',
+  String email = 'ong@teste.com',
+  String name = 'ONG Teste',
+}) {
+  return Ong(
+    id: id,
+    email: email,
+    name: name,
+    taxID: '12.345.678/0001-90',
+    address: const Address(
+      street: 'Rua das Flores, 200',
+      city: 'Campinas',
+      state: 'SP',
+      zipCode: '13020-000',
+    ),
+    causes: const [Cause.hunger, Cause.children],
+    acceptedCategories: const [
+      ItemDonationCategory.food,
+      ItemDonationCategory.hygiene,
+    ],
+    description: 'ONG de teste para desenvolvimento e demonstração.',
+    coverImageUrl: 'https://example.org/cover.png',
+    registrationStatus: RegistrationStatus.approved,
+    whatsappNumber: '+5519999990000',
+    pixKey: 'ong-teste-pix',
+    pixKeyType: PixKeyType.random,
+    featured: false,
+  );
+}
+
 class FakeAuthDataProvider extends AuthDataProvider {
   FakeAuthDataProvider({this.initialSession});
 
@@ -83,6 +117,26 @@ class FakeAuthDataProvider extends AuthDataProvider {
         userType: UserType.donor,
         donor: buildTestDonor(),
         token: 'jwt-donor',
+      );
+    }
+    if (email.trim().toLowerCase() == 'doador@teste.com' &&
+        password == '123456') {
+      return AuthSessionData(
+        userType: UserType.donor,
+        donor: buildTestDonor(
+          id: 'donor-teste',
+          email: 'doador@teste.com',
+          firstName: 'João',
+          lastName: 'Teste',
+        ),
+        token: 'jwt-donor-teste',
+      );
+    }
+    if (email.trim().toLowerCase() == 'ong@teste.com' && password == '123456') {
+      return AuthSessionData(
+        userType: UserType.ong,
+        ong: buildTestOng(),
+        token: 'jwt-ong-teste',
       );
     }
     throw const ApiException('E-mail ou senha inválidos.');
