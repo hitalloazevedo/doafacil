@@ -12,6 +12,7 @@ info:
     4. **Código de Confirmação de Entrega (`DeliveryConfirmation`)**:
        - Ao criar uma `ItemDonation` (`POST /donations`), o servidor gera um código de 4 caracteres do alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (sem `0/O/1/I`), validade de 7 dias (`expiresAt`) e `failedAttempts = 0`.
        - O servidor armazena o `codeHash` para validação em `POST /donations/{id}/confirm` (máximo de 5 tentativas erradas) e disponibiliza o `confirmationCode` **somente** para a ONG destinatária em `GET /ongs/me/donations` enquanto `status == "pending"`. O doador **nunca** recebe `confirmationCode` pela API (ele recebe o código presencialmente da ONG ao entregar o item).
+       - Um cronjob diário cancela as doações `pending` com `expiresAt` vencido (`canceledBy = "system"`). A confirmação também checa o prazo, pois a doação pode vencer entre duas execuções.
     5. **Doações via Pix**: O app apenas exibe/copia a chave Pix cadastrada no perfil da ONG; transferências Pix ocorrem fora do app e não geram registros de transação no banco.
 
 servers:
@@ -158,6 +159,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/ConflictEmail'
 
   /ongs:
     get:
@@ -246,6 +249,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/ConflictEmail'
 
   /ongs/me/donations:
     get:
@@ -379,6 +384,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConfirmDeliveryResponse'
+        '400':
+          description: Apenas doações pendentes podem ser confirmadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
