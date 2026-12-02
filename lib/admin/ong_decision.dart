@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../core/data/ong_repository.dart';
 import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
 
 enum OngDecision { approve, reject }
 
 extension OngDecisionUi on OngDecision {
+  RegistrationStatus get targetStatus => switch (this) {
+    OngDecision.approve => RegistrationStatus.approved,
+    OngDecision.reject => RegistrationStatus.rejected,
+  };
+
   String _title() => switch (this) {
     OngDecision.approve => 'Aprovar ONG?',
     OngDecision.reject => 'Rejeitar cadastro?',
@@ -54,15 +58,4 @@ Future<bool> confirmOngDecision(
     ),
   );
   return confirmed ?? false;
-}
-
-Future<void> applyOngDecision(
-  OngRepository repository,
-  Ong ong,
-  OngDecision decision,
-) {
-  return switch (decision) {
-    OngDecision.approve => repository.approveOng(ong.id),
-    OngDecision.reject => repository.rejectOng(ong.id),
-  };
 }

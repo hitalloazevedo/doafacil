@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../core/data/donation_repository.dart';
+import '../../core/data_providers/donation_data_provider.dart';
 import '../../core/models/donation/donation.dart';
 import '../../core/models/donation/item_donation.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_format.dart';
+import '../../donate/item_category_ui.dart';
 import 'donation_status_badge.dart';
 
 class ItemDonationCard extends StatefulWidget {
@@ -15,6 +16,7 @@ class ItemDonationCard extends StatefulWidget {
     required this.onConfirmCode,
     required this.onCancel,
     required this.onWhatsApp,
+    this.onEdit,
   });
 
   final ItemDonation donation;
@@ -22,6 +24,7 @@ class ItemDonationCard extends StatefulWidget {
   final Future<DeliveryCodeResult> Function(String code) onConfirmCode;
   final VoidCallback onCancel;
   final VoidCallback onWhatsApp;
+  final VoidCallback? onEdit;
 
   @override
   State<ItemDonationCard> createState() => _ItemDonationCardState();
@@ -87,42 +90,73 @@ class _ItemDonationCardState extends State<ItemDonationCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD9F5EA),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  donation.category.icon,
+                  color: AppColors.brand,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  donation.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      donation.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${donation.category.label} • Para: ${widget.ongName}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isPending ? AppColors.textSecondary : textColor,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
               DonationStatusBadge(status: donation.status),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Para: ${widget.ongName}',
-            style: TextStyle(
-              fontSize: 14,
-              color: isPending ? AppColors.textSecondary : textColor,
-            ),
-          ),
           const SizedBox(height: 10),
           Row(
             children: [
               Icon(icon, size: 16, color: AppColors.textTertiary),
               const SizedBox(width: 6),
-              Text(
-                dateText,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isPending ? AppColors.textSecondary : textColor,
+              Expanded(
+                child: Text(
+                  dateText,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isPending ? AppColors.textSecondary : textColor,
+                  ),
                 ),
               ),
+              if (isPending && widget.onEdit != null)
+                TextButton.icon(
+                  onPressed: widget.onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Editar'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
             ],
           ),
           if (isPending) ...[

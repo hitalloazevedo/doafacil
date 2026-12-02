@@ -19,11 +19,15 @@ class ReceivedDonationCard extends StatelessWidget {
     required this.donation,
     required this.donorName,
     this.confirmationCode,
+    this.onCancel,
+    this.onWhatsApp,
   });
 
   final ItemDonation donation;
   final String donorName;
   final String? confirmationCode;
+  final VoidCallback? onCancel;
+  final VoidCallback? onWhatsApp;
 
   bool get _isPending => donation.status == DonationStatus.pending;
 
@@ -107,68 +111,95 @@ class ReceivedDonationCard extends StatelessWidget {
               ],
             ),
           ),
-          if (_isPending && confirmationCode != null)
+          if (_isPending)
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  const Text(
-                    'Código de Confirmação',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE6EEFF),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppColors.border.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: Text(
-                      formatConfirmationCode(confirmationCode!),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 3,
-                        fontFamily: 'monospace',
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        size: 14,
+                  if (confirmationCode != null) ...[
+                    const Text(
+                      'Código de Confirmação',
+                      style: TextStyle(
+                        fontSize: 14,
                         color: AppColors.textSecondary,
                       ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Forneça este código ao doador no momento da coleta.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textSecondary,
-                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE6EEFF),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppColors.border.withValues(alpha: 0.5),
                         ),
                       ),
-                    ],
-                  ),
+                      child: Text(
+                        formatConfirmationCode(confirmationCode!),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 3,
+                          fontFamily: 'monospace',
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Forneça este código ao doador no momento da coleta.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (onWhatsApp != null || onCancel != null) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (onWhatsApp != null)
+                          TextButton.icon(
+                            onPressed: onWhatsApp,
+                            icon: const Icon(Icons.chat_outlined, size: 16),
+                            label: const Text('Contato do doador'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.brand,
+                            ),
+                          ),
+                        if (onCancel != null)
+                          TextButton(
+                            onPressed: onCancel,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.error,
+                            ),
+                            child: const Text('Cancelar coleta'),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             )
-          else if (!_isPending)
+          else
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(

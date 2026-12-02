@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-import '../core/data/ong_repository.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../bloc/admin_ongs_bloc.dart';
 import '../core/models/user/ong.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/cause_ui.dart';
@@ -15,21 +18,37 @@ import 'widgets/ong_decision_buttons.dart';
 /// Full registration data of an ONG, for the admin to review. Pops with the
 /// [OngDecision] once the admin approves or rejects it.
 class AdminOngDetailPage extends StatelessWidget {
-  const AdminOngDetailPage({super.key, required this.ong, this.ongRepository});
+  const AdminOngDetailPage({super.key, required this.ong});
 
   final Ong ong;
-  final OngRepository? ongRepository;
 
   Future<void> _decide(BuildContext context, OngDecision decision) async {
     final navigator = Navigator.of(context);
+    final adminBloc = context.read<AdminOngsBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+
     if (!await confirmOngDecision(context, ong, decision)) return;
 
-    await applyOngDecision(
-      ongRepository ?? OngRepository.shared,
-      ong,
-      decision,
+    final completer = Completer<bool>();
+    adminBloc.add(
+      AdminOngDecisionSubmitted(
+        ong: ong,
+        newStatus: decision.targetStatus,
+        completer: completer,
+      ),
     );
-    navigator.pop(decision);
+    final ok = await completer.future;
+    if (ok) {
+      navigator.pop(decision);
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            adminBloc.state.errorMessage ?? 'Erro ao salvar decisão.',
+          ),
+        ),
+      );
+    }
   }
 
   @override

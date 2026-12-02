@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:doafacil/core/data/ong_repository.dart';
 import 'package:doafacil/core/models/donation/item_donation.dart';
 import 'package:doafacil/core/models/shared/address.dart';
 import 'package:doafacil/core/models/shared/cause.dart';
@@ -9,6 +8,8 @@ import 'package:doafacil/core/models/shared/pix_key_type.dart';
 import 'package:doafacil/core/models/user/ong.dart';
 import 'package:doafacil/search/search_page.dart';
 import 'package:doafacil/search/widgets/cause_filter_chip.dart';
+
+import '../support/fake_data_providers.dart';
 
 Ong _ong({
   required String id,
@@ -21,7 +22,7 @@ Ong _ong({
     email: '$id@example.org',
     name: name,
     taxID: '12.345.678/0001-90',
-    address: Address(
+    address: const Address(
       street: 'Rua Teste, 1',
       city: 'Campinas',
       state: 'SP',
@@ -39,39 +40,32 @@ Ong _ong({
   );
 }
 
-class _FakeOngRepository extends OngRepository {
-  _FakeOngRepository();
-
-  static final _ongs = [
-    _ong(
-      id: 'mesa-solidaria',
-      name: 'Mesa Solidária',
-      description:
-          'Garantindo segurança alimentar para famílias em situação de '
-          'vulnerabilidade extrema na região.',
-      causes: [Cause.hunger],
-    ),
-    _ong(
-      id: 'agasalho-acolhedor',
-      name: 'Agasalho Acolhedor',
-      description:
-          'Coleta e distribuição de roupas de frio, cobertores e calçados '
-          'para pessoas em situação de rua.',
-      causes: [Cause.homelessness],
-    ),
-    _ong(
-      id: 'espaco-crianca-feliz',
-      name: 'Espaço Criança Feliz',
-      description:
-          'Apoio educacional e recreativo no contraturno escolar para '
-          'crianças de comunidades carentes.',
-      causes: [Cause.children, Cause.education],
-    ),
-  ];
-
-  @override
-  Future<List<Ong>> fetchOngs() async => _ongs;
-}
+final _sampleOngs = [
+  _ong(
+    id: 'mesa-solidaria',
+    name: 'Mesa Solidária',
+    description:
+        'Garantindo segurança alimentar para famílias em situação de '
+        'vulnerabilidade extrema na região.',
+    causes: [Cause.hunger],
+  ),
+  _ong(
+    id: 'agasalho-acolhedor',
+    name: 'Agasalho Acolhedor',
+    description:
+        'Coleta e distribuição de roupas de frio, cobertores e calçados '
+        'para pessoas em situação de rua.',
+    causes: [Cause.homelessness],
+  ),
+  _ong(
+    id: 'espaco-crianca-feliz',
+    name: 'Espaço Criança Feliz',
+    description:
+        'Apoio educacional e recreativo no contraturno escolar para '
+        'crianças de comunidades carentes.',
+    causes: [Cause.children, Cause.education],
+  ),
+];
 
 Finder findCauseChip(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(CauseFilterChip));
@@ -84,11 +78,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: SearchPage(ongRepository: _FakeOngRepository())),
+      buildTestApp(
+        home: const Scaffold(body: SearchPage()),
+        ongProvider: FakeOngDataProvider(ongs: _sampleOngs),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
   }
 
   testWidgets('lists all ONGs by default', (tester) async {

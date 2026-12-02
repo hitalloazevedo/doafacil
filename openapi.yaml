@@ -1,0 +1,1024 @@
+openapi: 3.0.3
+info:
+  title: DoaFácil API
+  version: 1.0.0
+  description: |
+    Especificação REST JSON do backend Node.js para o aplicativo **DoaFácil** (SI700 - Programação para Dispositivos Móveis / UNICAMP).
+
+    ### Regras de negócio importantes para implementação no Node.js
+    1. ** Persistência obrigatória**: Os dados devem ficar salvos em um SGBD persistente (ex.: SQLite em arquivo `doafacil.db` com Prisma/Knex/better-sqlite3, PostgreSQL ou MongoDB) — **nunca** apenas em memória.
+    2. **Autenticação JWT**: Endpoints privados exigem `Authorization: Bearer <token>`. Senhas devem ser armazenadas com hash (`bcrypt`). Crie ao menos 1 conta `admin` via *seed* no banco (sem credenciais hardcoded no app Flutter).
+    3. **Aprovação de ONGs**: Ao se cadastrar (`POST /auth/register/ong`), a ONG nasce com `registrationStatus = "pending"`. Apenas ONGs `"approved"` aparecem na listagem pública (`GET /ongs`).
+    4. **Código de Confirmação de Entrega (`DeliveryConfirmation`)**:
+       - Ao criar uma `ItemDonation` (`POST /donations`), o servidor gera um código de 4 caracteres do alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (sem `0/O/1/I`), validade de 7 dias (`expiresAt`) e `failedAttempts = 0`.
+       - O servidor armazena o `codeHash` para validação em `POST /donations/{id}/confirm` (máximo de 5 tentativas erradas) e disponibiliza o `confirmationCode` **somente** para a ONG destinatária em `GET /ongs/me/donations` enquanto `status == "pending"`. O doador **nunca** recebe `confirmationCode` pela API (ele recebe o código presencialmente da ONG ao entregar o item).
+    5. **Doações via Pix**: O app apenas exibe/copia a chave Pix cadastrada no perfil da ONG; transferências Pix ocorrem fora do app e não geram registros de transação no banco.
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Servidor local de desenvolvimento (Web / iOS Simulator)
+  - url: http://10.0.2.2:3000/api/v1
+    description: Emulador Android apontando para localhost da máquina host
+
+tags:
+  - name: Auth
+    description: Cadastro, login e sessão atual (Doador, ONG e Admin)
+  - name: Donors
+    description: Perfil do doador autenticado
+  - name: ONGs
+    description: Listagem pública de ONGs aprovadas e gestão do perfil da própria ONG
+  - name: Donations
+    description: Ciclo completo (CRUD + confirmação de entrega) de doações de itens
+  - name: Admin
+    description: Revisão e aprovação/rejeição de cadastros de ONGs
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Autentica um usuário (Doador, ONG ou Admin) por e-mail e senha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: E-mail ou senha inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/register/donor:
+    post:
+      tags: [Auth]
+      summary: Cadastra um novo Doador e retorna sessão autenticada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDonorRequest'
+      responses:
+        '201':
+          description: Doador cadastrado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/ConflictEmail'
+
+  /auth/register/ong:
+    post:
+      tags: [Auth]
+      summary: Cadastra uma nova ONG (status inicial "pending") e retorna sessão autenticada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterOngRequest'
+      responses:
+        '201':
+          description: ONG cadastrada com status pendente de aprovação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/ConflictEmail'
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Retorna os dados do usuário autenticado pelo token JWT
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Perfil da sessão atual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /donors/me:
+    get:
+      tags: [Donors]
+      summary: Obtém o perfil do doador autenticado
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Perfil do doador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Donor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags: [Donors]
+      summary: Atualiza os dados cadastrais do doador autenticado
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDonorRequest'
+      responses:
+        '200':
+          description: Perfil atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Donor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ongs:
+    get:
+      tags: [ONGs]
+      summary: Lista ONGs aprovadas (com filtros opcionais de busca, causa e destaque)
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Filtro parcial por nome da ONG (case-insensitive)
+        - in: query
+          name: cause
+          schema:
+            $ref: '#/components/schemas/Cause'
+          description: Filtra ONGs que apoiam determinada causa
+        - in: query
+          name: featured
+          schema:
+            type: boolean
+          description: Se true, retorna apenas ONGs em destaque na Home
+      responses:
+        '200':
+          description: Lista de ONGs aprovadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ong'
+
+  /ongs/{id}:
+    get:
+      tags: [ONGs]
+      summary: Retorna os detalhes públicos e métricas de impacto de uma ONG
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Detalhes da ONG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ong'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ongs/me:
+    get:
+      tags: [ONGs]
+      summary: Retorna o perfil completo da ONG autenticada (inclusive se "pending" ou "rejected")
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Perfil da própria ONG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ong'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags: [ONGs]
+      summary: Atualiza o perfil da ONG autenticada (exceto nome e CNPJ)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOngRequest'
+      responses:
+        '200':
+          description: Perfil da ONG atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ong'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ongs/me/donations:
+    get:
+      tags: [ONGs, Donations]
+      summary: Lista doações de itens destinadas à ONG autenticada + estatísticas + código de confirmação
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/DonationStatus'
+          description: Filtra por status (pending, completed, canceled)
+      responses:
+        '200':
+          description: Painel de doações recebidas da ONG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OngDonationsDashboardResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /donations:
+    post:
+      tags: [Donations]
+      summary: Cria uma nova intenção de doação de item (Doador -> ONG aprovada)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateItemDonationRequest'
+      responses:
+        '201':
+          description: Doação criada com status "pending" e código gerado para a ONG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DonorItemDonationView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /donations/me:
+    get:
+      tags: [Donations]
+      summary: Lista o histórico de doações de itens do doador autenticado
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de doações do doador (mais recentes primeiro)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DonorItemDonationView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /donations/{id}:
+    patch:
+      tags: [Donations]
+      summary: Edita a categoria ou descrição de uma doação de item ainda pendente (Doador dono)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemDonationRequest'
+      responses:
+        '200':
+          description: Doação atualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DonorItemDonationView'
+        '400':
+          description: Doação não está mais pendente ou categoria não aceita pela ONG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /donations/{id}/confirm:
+    post:
+      tags: [Donations]
+      summary: Confirma a entrega de uma doação pendente informando o código de 4 caracteres da ONG
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  example: A4B2
+      responses:
+        '200':
+          description: Resultado da tentativa de confirmação (confirmed, wrongCode, expired ou tooManyAttempts)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmDeliveryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /donations/{id}/cancel:
+    post:
+      tags: [Donations]
+      summary: Cancela uma doação pendente (pelo Doador dono ou pela ONG destinatária)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cancelReason:
+                  type: string
+                  nullable: true
+                  example: Mudança de planos
+      responses:
+        '200':
+          description: Doação cancelada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemDonation'
+        '400':
+          description: Apenas doações pendentes podem ser canceladas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/ongs:
+    get:
+      tags: [Admin]
+      summary: Lista cadastros de ONGs para revisão do administrador
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/RegistrationStatus'
+            default: pending
+          description: Filtra ONGs pelo status cadastral (padrão = pending)
+      responses:
+        '200':
+          description: Lista de ONGs filtrada por status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ong'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/ongs/{id}/status:
+    patch:
+      tags: [Admin]
+      summary: Aprova ou rejeita o cadastro de uma ONG (exclusivo Admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationStatus]
+              properties:
+                registrationStatus:
+                  type: string
+                  enum: [approved, rejected]
+                featured:
+                  type: boolean
+                  description: Opcionalmente marca/desmarca destaque na Home
+      responses:
+        '200':
+          description: Status da ONG atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ong'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ResourceId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+      description: Identificador único do recurso
+
+  responses:
+    BadRequest:
+      description: Dados inválidos na requisição
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Token ausente, inválido ou expirado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Usuário autenticado não possui permissão para este recurso
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ConflictEmail:
+      description: E-mail ou CNPJ já cadastrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    UserType:
+      type: string
+      enum: [donor, ong, admin]
+
+    RegistrationStatus:
+      type: string
+      enum: [pending, approved, rejected]
+
+    Cause:
+      type: string
+      enum: [animals, hunger, homelessness, children, education, health]
+
+    ItemDonationCategory:
+      type: string
+      enum: [food, clothing, hygiene, toys, medicine, other]
+
+    PixKeyType:
+      type: string
+      enum: [cpf, cnpj, email, phone, random]
+
+    DonationStatus:
+      type: string
+      enum: [pending, completed, canceled]
+
+    CancelActor:
+      type: string
+      enum: [donor, ong, system]
+
+    DeliveryCodeResult:
+      type: string
+      enum: [confirmed, wrongCode, expired, tooManyAttempts]
+
+    Address:
+      type: object
+      required: [street, city, state, zipCode]
+      properties:
+        street:
+          type: string
+          example: Av. Brasil, 450
+        city:
+          type: string
+          example: Campinas
+        state:
+          type: string
+          example: SP
+        zipCode:
+          type: string
+          example: 13010-000
+
+    Donor:
+      type: object
+      required: [id, email, firstName, lastName, whatsappNumber, address]
+      properties:
+        id:
+          type: string
+          example: donor-1
+        email:
+          type: string
+          format: email
+          example: maria@email.com
+        firstName:
+          type: string
+          example: Maria
+        lastName:
+          type: string
+          example: Silva
+        whatsappNumber:
+          type: string
+          example: '+5519999991111'
+        address:
+          $ref: '#/components/schemas/Address'
+
+    Ong:
+      type: object
+      required:
+        - id
+        - email
+        - name
+        - taxID
+        - address
+        - whatsappNumber
+        - description
+        - coverImageUrl
+        - causes
+        - acceptedCategories
+        - pixKey
+        - pixKeyType
+        - registrationStatus
+        - featured
+      properties:
+        id:
+          type: string
+          example: prato-cheio
+        email:
+          type: string
+          format: email
+          example: contato@prato-cheio.org
+        name:
+          type: string
+          example: Prato Cheio
+        taxID:
+          type: string
+          description: CNPJ da ONG
+          example: 12.345.678/0001-92
+        address:
+          $ref: '#/components/schemas/Address'
+        whatsappNumber:
+          type: string
+          example: '+5519999990002'
+        description:
+          type: string
+          example: Distribuição de refeições para famílias em situação de vulnerabilidade.
+        coverImageUrl:
+          type: string
+          format: uri
+        causes:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Cause'
+        acceptedCategories:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ItemDonationCategory'
+        pixKey:
+          type: string
+          example: 12.345.678/0001-92
+        pixKeyType:
+          $ref: '#/components/schemas/PixKeyType'
+        registrationStatus:
+          $ref: '#/components/schemas/RegistrationStatus'
+        featured:
+          type: boolean
+          default: false
+        monthlyCompletedDonations:
+          type: integer
+          default: 0
+          description: Quantidade de doações concluídas no mês corrente (exibido no card de transparência)
+
+    Admin:
+      type: object
+      required: [id, email, name]
+      properties:
+        id:
+          type: string
+          example: admin-1
+        email:
+          type: string
+          format: email
+          example: admin@doafacil.com
+        name:
+          type: string
+          example: Administrador
+
+    ItemDonation:
+      type: object
+      required:
+        - id
+        - donorId
+        - ongId
+        - category
+        - description
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          example: don-101
+        donorId:
+          type: string
+          example: donor-1
+        ongId:
+          type: string
+          example: prato-cheio
+        category:
+          $ref: '#/components/schemas/ItemDonationCategory'
+        description:
+          type: string
+          example: 3 pacotes de arroz 5kg e 2 pacotes de feijão
+        status:
+          $ref: '#/components/schemas/DonationStatus'
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        canceledAt:
+          type: string
+          format: date-time
+          nullable: true
+        canceledBy:
+          allOf:
+            - $ref: '#/components/schemas/CancelActor'
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+
+    OngSummary:
+      type: object
+      required: [id, name, whatsappNumber, coverImageUrl]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        whatsappNumber:
+          type: string
+        coverImageUrl:
+          type: string
+
+    DonorItemDonationView:
+      allOf:
+        - $ref: '#/components/schemas/ItemDonation'
+        - type: object
+          properties:
+            ong:
+              $ref: '#/components/schemas/OngSummary'
+
+    OngReceivedDonationView:
+      allOf:
+        - $ref: '#/components/schemas/ItemDonation'
+        - type: object
+          required: [donorName]
+          properties:
+            donorName:
+              type: string
+              example: Maria Silva
+            donorWhatsapp:
+              type: string
+              nullable: true
+              example: '+5519999991111'
+            confirmationCode:
+              type: string
+              nullable: true
+              description: Código de 4 caracteres visível apenas para a ONG enquanto a doação estiver "pending"
+              example: A4B2
+
+    OngDonationStats:
+      type: object
+      required: [pendingCount, completedThisMonth, totalCompleted]
+      properties:
+        pendingCount:
+          type: integer
+          example: 3
+        completedThisMonth:
+          type: integer
+          example: 12
+        totalCompleted:
+          type: integer
+          example: 47
+
+    OngDonationsDashboardResponse:
+      type: object
+      required: [stats, donations]
+      properties:
+        stats:
+          $ref: '#/components/schemas/OngDonationStats'
+        donations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OngReceivedDonationView'
+
+    DeliveryConfirmationRecord:
+      description: Modelo interno persistido no banco de dados (não exposto diretamente ao doador)
+      type: object
+      required: [donationId, codeHash, expiresAt, failedAttempts, createdAt]
+      properties:
+        donationId:
+          type: string
+        codeHash:
+          type: string
+        plainCodeForOng:
+          type: string
+          description: Código em texto puro exibido exclusivamente no painel da ONG receptora
+        expiresAt:
+          type: string
+          format: date-time
+        failedAttempts:
+          type: integer
+          default: 0
+        createdAt:
+          type: string
+          format: date-time
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+
+    RegisterDonorRequest:
+      type: object
+      required: [email, password, firstName, lastName, whatsappNumber, address]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        firstName:
+          type: string
+        lastName:
+          type: string
+        whatsappNumber:
+          type: string
+        address:
+          $ref: '#/components/schemas/Address'
+
+    UpdateDonorRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        whatsappNumber:
+          type: string
+        address:
+          $ref: '#/components/schemas/Address'
+
+    RegisterOngRequest:
+      type: object
+      required:
+        - email
+        - password
+        - name
+        - taxID
+        - address
+        - whatsappNumber
+        - description
+        - coverImageUrl
+        - causes
+        - acceptedCategories
+        - pixKey
+        - pixKeyType
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        name:
+          type: string
+        taxID:
+          type: string
+        address:
+          $ref: '#/components/schemas/Address'
+        whatsappNumber:
+          type: string
+        description:
+          type: string
+        coverImageUrl:
+          type: string
+          format: uri
+        causes:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Cause'
+        acceptedCategories:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ItemDonationCategory'
+        pixKey:
+          type: string
+        pixKeyType:
+          $ref: '#/components/schemas/PixKeyType'
+
+    UpdateOngRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        description:
+          type: string
+        coverImageUrl:
+          type: string
+          format: uri
+        address:
+          $ref: '#/components/schemas/Address'
+        whatsappNumber:
+          type: string
+        causes:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Cause'
+        acceptedCategories:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ItemDonationCategory'
+        pixKey:
+          type: string
+        pixKeyType:
+          $ref: '#/components/schemas/PixKeyType'
+
+    CreateItemDonationRequest:
+      type: object
+      required: [ongId, category, description]
+      properties:
+        ongId:
+          type: string
+        category:
+          $ref: '#/components/schemas/ItemDonationCategory'
+        description:
+          type: string
+          minLength: 3
+
+    UpdateItemDonationRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/ItemDonationCategory'
+        description:
+          type: string
+          minLength: 3
+
+    ConfirmDeliveryResponse:
+      type: object
+      required: [result]
+      properties:
+        result:
+          $ref: '#/components/schemas/DeliveryCodeResult'
+        donation:
+          allOf:
+            - $ref: '#/components/schemas/DonorItemDonationView'
+          nullable: true
+        ongsHelpedThisMonth:
+          type: integer
+          nullable: true
+          description: Total de ONGs distintas ajudadas pelo doador no mês (usado na tela DeliveryConfirmedPage)
+
+    MeResponse:
+      type: object
+      required: [userType]
+      properties:
+        userType:
+          $ref: '#/components/schemas/UserType'
+        donor:
+          allOf:
+            - $ref: '#/components/schemas/Donor'
+          nullable: true
+        ong:
+          allOf:
+            - $ref: '#/components/schemas/Ong'
+          nullable: true
+        admin:
+          allOf:
+            - $ref: '#/components/schemas/Admin'
+          nullable: true
+
+    AuthResponse:
+      allOf:
+        - $ref: '#/components/schemas/MeResponse'
+        - type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+              description: Token JWT para envio no header Authorization Bearer
+
+    ErrorResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: Credenciais inválidas.

@@ -1,11 +1,6 @@
-/// Monthly transparency numbers shown on the ONG detail page.
-///
-/// There is no donations backend yet, so the page uses [placeholder] until
-/// real aggregates are available.
+/// Métrica mensal de transparência exibida na tela de detalhes da ONG.
 class OngImpact {
   const OngImpact({required this.monthlyDonationCount});
-
-  static const placeholder = OngImpact(monthlyDonationCount: 120);
 
   final int monthlyDonationCount;
 }

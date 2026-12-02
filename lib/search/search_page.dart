@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../core/data/ong_repository.dart';
-import '../core/models/shared/cause.dart';
-import '../core/models/user/ong.dart';
+import '../bloc/ongs_bloc.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/cause_ui.dart';
 import '../ong_detail/ong_detail_page.dart';
@@ -13,49 +12,21 @@ const _allCausesLabel = 'Todos';
 const _tabIndex = 1;
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key, this.onSelectTab, this.ongRepository});
+  const SearchPage({super.key, this.onSelectTab});
 
   final ValueChanged<int>? onSelectTab;
-  final OngRepository? ongRepository;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends State<SearchPage> {
-  late final Future<List<Ong>> _ongsFuture =
-      (widget.ongRepository ?? OngRepository.shared).fetchOngs();
-
   final _searchController = TextEditingController();
-  String _query = '';
-  Cause? _selectedCause;
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  List<Cause> _causeFilters(List<Ong> ongs) {
-    final causes = {for (final ong in ongs) ...ong.causes};
-    return [
-      for (final cause in Cause.values)
-        if (causes.contains(cause)) cause,
-    ];
-  }
-
-  List<Ong> _filteredOngs(List<Ong> ongs) {
-    final normalizedQuery = _query.trim().toLowerCase();
-    return ongs.where((ong) {
-      if (normalizedQuery.isNotEmpty &&
-          !ong.name.toLowerCase().contains(normalizedQuery)) {
-        return false;
-      }
-      if (_selectedCause != null && !ong.causes.contains(_selectedCause)) {
-        return false;
-      }
-      return true;
-    }).toList();
   }
 
   @override
@@ -67,26 +38,53 @@ class _SearchPageState extends State<SearchPage> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
           child: TextField(
             controller: _searchController,
-            onChanged: (value) => setState(() => _query = value),
-            decoration: InputDecoration(
+            onChanged: (value) =>
+                context.read<OngsBloc>().add(OngsSearchQueryChanged(value)),
+            decoration: const InputDecoration(
               hintText: 'Buscar por nome da ONG',
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: Icon(Icons.search),
               filled: true,
               fillColor: AppColors.surface,
             ),
           ),
         ),
         Expanded(
-          child: FutureBuilder<List<Ong>>(
-            future: _ongsFuture,
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
+          child: BlocBuilder<OngsBloc, OngsState>(
+            builder: (context, state) {
+              if (state.status == OngsStatus.loading && state.ongs.isEmpty) {
                 return const Center(child: CircularProgressIndicator());
               }
 
-              final ongs = snapshot.data!;
-              final causeFilters = _causeFilters(ongs);
-              final results = _filteredOngs(ongs);
+              if (state.status == OngsStatus.failure && state.ongs.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          state.errorMessage ?? 'Erro ao carregar ONGs.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => context.read<OngsBloc>().add(
+                            const OngsLoadRequested(),
+                          ),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Tentar novamente'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              final causeFilters = state.availableCauses;
+              final results = state.filteredOngs;
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,15 +97,16 @@ class _SearchPageState extends State<SearchPage> {
                       itemCount: causeFilters.length + 1,
                       separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (context, index) {
-                        // Index 0 is the "Todos" chip, which clears the filter.
                         final cause = index == 0
                             ? null
                             : causeFilters[index - 1];
                         return Center(
                           child: CauseFilterChip(
                             label: cause?.label ?? _allCausesLabel,
-                            selected: cause == _selectedCause,
-                            onTap: () => setState(() => _selectedCause = cause),
+                            selected: cause == state.selectedCause,
+                            onTap: () => context.read<OngsBloc>().add(
+                              OngsCauseFilterChanged(cause),
+                            ),
                           ),
                         );
                       },
@@ -122,18 +121,25 @@ class _SearchPageState extends State<SearchPage> {
                               style: TextStyle(color: AppColors.textSecondary),
                             ),
                           )
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                            itemCount: results.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 16),
-                            itemBuilder: (context, index) => OngListCard(
-                              ong: results[index],
-                              onTap: () => openOngDetail(
-                                context,
-                                results[index],
-                                currentTab: _tabIndex,
-                                onSelectTab: widget.onSelectTab,
+                        : RefreshIndicator(
+                            onRefresh: () async {
+                              context.read<OngsBloc>().add(
+                                const OngsLoadRequested(),
+                              );
+                            },
+                            child: ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                              itemCount: results.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 16),
+                              itemBuilder: (context, index) => OngListCard(
+                                ong: results[index],
+                                onTap: () => openOngDetail(
+                                  context,
+                                  results[index],
+                                  currentTab: _tabIndex,
+                                  onSelectTab: widget.onSelectTab,
+                                ),
                               ),
                             ),
                           ),

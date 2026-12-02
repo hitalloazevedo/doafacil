@@ -4,10 +4,9 @@ import '../../core/theme/app_colors.dart';
 import '../ong_impact.dart';
 
 class ImpactCard extends StatelessWidget {
-  const ImpactCard({super.key, required this.impact, this.onViewReport});
+  const ImpactCard({super.key, required this.impact});
 
   final OngImpact impact;
-  final VoidCallback? onViewReport;
 
   @override
   Widget build(BuildContext context) {
@@ -38,21 +37,8 @@ class ImpactCard extends StatelessWidget {
           const SizedBox(height: 14),
           _StatTile(
             value: '${impact.monthlyDonationCount}',
-            label: 'Doações recebidas',
+            label: 'Doações de itens concluídas neste mês',
             valueColor: AppColors.textPrimary,
-          ),
-          const SizedBox(height: 14),
-          GestureDetector(
-            onTap: onViewReport,
-            child: const Text(
-              'Ver relatório completo de transparência',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.primary,
-              ),
-            ),
           ),
         ],
       ),

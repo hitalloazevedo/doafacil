@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../admin/admin_page.dart';
+import '../bloc/admin_ongs_bloc.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/donor_donations_bloc.dart';
+import '../bloc/my_ong_bloc.dart';
+import '../bloc/ong_received_bloc.dart';
 import '../core/models/user/user.dart';
-import '../core/session/app_session.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_logo_bar.dart';
 import '../donations/donations_page.dart';
@@ -14,10 +19,7 @@ import '../search/search_page.dart';
 import 'widgets/app_bottom_nav_bar.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.session});
-
-  /// Defaults to [AppSession.shared].
-  final AppSession? session;
+  const AppShell({super.key});
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -26,42 +28,72 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
 
-  static const _donorSearchTabIndex = 1;
-
-  AppSession get _session => widget.session ?? AppSession.shared;
+  static const _searchTabIndex = 1;
 
   @override
   void initState() {
     super.initState();
-    _session.addListener(_handleRoleChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadRoleData(context.read<AuthBloc>().state);
+    });
   }
 
-  @override
-  void dispose() {
-    _session.removeListener(_handleRoleChanged);
-    super.dispose();
-  }
-
-  // Every role ends with the profile tab, which is where the role is changed,
-  // so stay there to show the new tab set right away.
-  void _handleRoleChanged() {
-    setState(() => _currentIndex = _tabsFor(_session.role).length - 1);
+  void _loadRoleData(AuthState state) {
+    if (!state.isAuthenticated) return;
+    switch (state.role) {
+      case UserType.donor:
+        context.read<DonorDonationsBloc>().add(
+          const DonorDonationsLoadRequested(),
+        );
+      case UserType.ong:
+        context.read<MyOngBloc>().add(const MyOngLoadRequested());
+        context.read<OngReceivedBloc>().add(const OngReceivedLoadRequested());
+      case UserType.admin:
+        context.read<AdminOngsBloc>().add(const AdminOngsLoadRequested());
+      case null:
+        break;
+    }
   }
 
   void _selectTab(int index) => setState(() => _currentIndex = index);
 
-  List<_ShellTab> _tabsFor(UserType role) {
-    final profile = _ShellTab(
-      const BottomNavItemData(icon: Icons.person_outline, label: 'Perfil'),
-      ProfilePage(session: _session),
+  List<_ShellTab> _tabsFor(AuthState authState) {
+    const profile = _ShellTab(
+      BottomNavItemData(icon: Icons.person_outline, label: 'Perfil'),
+      ProfilePage(),
     );
 
-    return switch (role) {
+    // Rota pública (Visitante sem login): exibe todas as abas principais e só
+    // solicita autenticação nas abas pessoais (Doações e Perfil).
+    if (!authState.isAuthenticated || authState.role == null) {
+      return [
+        _ShellTab(
+          AppBottomNavBar.items[0],
+          HomePage(
+            onViewAllOngs: () => _selectTab(_searchTabIndex),
+            onSelectTab: _selectTab,
+          ),
+        ),
+        _ShellTab(
+          AppBottomNavBar.items[1],
+          SearchPage(onSelectTab: _selectTab),
+        ),
+        _ShellTab(
+          AppBottomNavBar.items[2],
+          DonationsPage(onGoHome: () => _selectTab(0), requireAuth: true),
+        ),
+        profile,
+      ];
+    }
+
+    // Rotas privadas particularizadas por perfil autenticado.
+    return switch (authState.role!) {
       UserType.donor => [
         _ShellTab(
           AppBottomNavBar.items[0],
           HomePage(
-            onViewAllOngs: () => _selectTab(_donorSearchTabIndex),
+            onViewAllOngs: () => _selectTab(_searchTabIndex),
             onSelectTab: _selectTab,
           ),
         ),
@@ -76,19 +108,16 @@ class _AppShellState extends State<AppShell> {
         profile,
       ],
       UserType.ong => [
-        _ShellTab(
-          const BottomNavItemData(
+        const _ShellTab(
+          BottomNavItemData(
             icon: Icons.storefront_outlined,
             label: 'Minha ONG',
           ),
-          MyOngPage(session: _session),
+          MyOngPage(),
         ),
-        _ShellTab(
-          const BottomNavItemData(
-            icon: Icons.inbox_outlined,
-            label: 'Recebidas',
-          ),
-          ReceivedPage(session: _session),
+        const _ShellTab(
+          BottomNavItemData(icon: Icons.inbox_outlined, label: 'Recebidas'),
+          ReceivedPage(),
         ),
         profile,
       ],
@@ -107,26 +136,35 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final role = _session.role;
-    final tabs = _tabsFor(role);
-    // Guards against a stale index if the tab set shrank.
-    final index = _currentIndex.clamp(0, tabs.length - 1);
+    return BlocConsumer<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous.isAuthenticated != current.isAuthenticated ||
+          previous.role != current.role,
+      listener: (context, state) {
+        setState(() => _currentIndex = 0);
+        _loadRoleData(state);
+      },
+      builder: (context, authState) {
+        final tabs = _tabsFor(authState);
+        final index = _currentIndex.clamp(0, tabs.length - 1);
 
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppLogoBar(showLoginAction: role == UserType.donor && index == 0),
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(
-          index: index,
-          children: [for (final tab in tabs) tab.page],
-        ),
-      ),
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: index,
-        onTap: _selectTab,
-        navItems: [for (final tab in tabs) tab.item],
-      ),
+        return Scaffold(
+          backgroundColor: AppColors.scaffoldBackground,
+          appBar: AppLogoBar(showLoginAction: authState.isGuest),
+          body: SafeArea(
+            bottom: false,
+            child: IndexedStack(
+              index: index,
+              children: [for (final tab in tabs) tab.page],
+            ),
+          ),
+          bottomNavigationBar: AppBottomNavBar(
+            currentIndex: index,
+            onTap: _selectTab,
+            navItems: [for (final tab in tabs) tab.item],
+          ),
+        );
+      },
     );
   }
 }

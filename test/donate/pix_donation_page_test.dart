@@ -119,7 +119,11 @@ void main() {
     expect(find.text('PIX gerado'), findsOneWidget);
     expect(find.text('R\$ 25,00'), findsOneWidget);
     expect(find.text('chave-pix-da-ong'), findsOneWidget);
-    expect(find.textContaining('não registra doações'), findsOneWidget);
+    expect(
+      find.textContaining('Muito obrigado pelo seu apoio'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('não intermedia'), findsOneWidget);
 
     await tester.tap(find.text('Concluir'));
     await tester.pumpAndSettle();
