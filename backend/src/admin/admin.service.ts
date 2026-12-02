@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { RegistrationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateOngStatusDto } from './dto/update-ong-status.dto';
 
@@ -14,8 +15,8 @@ export class AdminService {
       taxID: ong.taxID,
       description: ong.description,
       coverImageUrl: ong.coverImageUrl,
-      causes: JSON.parse(ong.causes),
-      acceptedCategories: JSON.parse(ong.acceptedCategories),
+      causes: ong.causes,
+      acceptedCategories: ong.acceptedCategories,
       pixKey: ong.pixKey,
       pixKeyType: ong.pixKeyType,
       whatsappNumber: ong.whatsappNumber,
@@ -31,7 +32,7 @@ export class AdminService {
   }
 
   async listOngs(status?: string) {
-    const registrationStatus = status || 'pending';
+    const registrationStatus = (status || 'pending') as RegistrationStatus;
 
     const ongs = await this.prisma.ong.findMany({
       where: { registrationStatus },

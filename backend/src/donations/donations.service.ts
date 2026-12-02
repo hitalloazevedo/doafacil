@@ -77,7 +77,7 @@ export class DonationsService {
     }
 
     // Validate category is accepted by the ONG
-    const acceptedCategories: string[] = JSON.parse(ong.acceptedCategories);
+    const acceptedCategories = ong.acceptedCategories;
     if (!acceptedCategories.includes(dto.category)) {
       throw new BadRequestException(
         `Esta ONG não aceita doações da categoria "${dto.category}".`,
@@ -101,7 +101,7 @@ export class DonationsService {
         deliveryConfirmation: {
           create: {
             codeHash,
-            plainCode,
+            plainCodeForOng: plainCode,
             expiresAt,
             failedAttempts: 0,
           },
@@ -152,7 +152,7 @@ export class DonationsService {
 
     // If updating category, validate it's accepted by the ONG
     if (dto.category) {
-      const acceptedCategories: string[] = JSON.parse(donation.ong.acceptedCategories);
+      const acceptedCategories = donation.ong.acceptedCategories;
       if (!acceptedCategories.includes(dto.category)) {
         throw new BadRequestException(
           `Esta ONG não aceita doações da categoria "${dto.category}".`,
@@ -268,7 +268,7 @@ export class DonationsService {
     }
 
     // Determine who is canceling
-    let canceledBy: string;
+    let canceledBy: 'donor' | 'ong' | 'system';
 
     if (user.userType === 'donor' && user.donor) {
       if (donation.donorId !== user.donor.id) {

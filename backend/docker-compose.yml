@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: doafacil-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: doafacil
+      POSTGRES_PASSWORD: doafacil
+      POSTGRES_DB: doafacil
+    ports:
+      - "5432:5432"
+    volumes:
+      - doafacil-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U doafacil -d doafacil"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  doafacil-postgres-data:

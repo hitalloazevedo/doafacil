@@ -14,8 +14,8 @@ export class OngsService {
       taxID: ong.taxID,
       description: ong.description,
       coverImageUrl: ong.coverImageUrl,
-      causes: JSON.parse(ong.causes),
-      acceptedCategories: JSON.parse(ong.acceptedCategories),
+      causes: ong.causes,
+      acceptedCategories: ong.acceptedCategories,
       pixKey: ong.pixKey,
       pixKeyType: ong.pixKeyType,
       whatsappNumber: ong.whatsappNumber,
@@ -60,7 +60,7 @@ export class OngsService {
 
     let results = ongs.map((o) => this.formatOng(o));
 
-    // Filter by cause in the JSON array (SQLite doesn't support JSON contains)
+    // Filter by cause in the native array
     if (cause) {
       results = results.filter((o: any) => o.causes.includes(cause));
     }
@@ -106,9 +106,9 @@ export class OngsService {
     if (dto.description !== undefined) updateData.description = dto.description;
     if (dto.coverImageUrl !== undefined) updateData.coverImageUrl = dto.coverImageUrl;
     if (dto.whatsappNumber !== undefined) updateData.whatsappNumber = dto.whatsappNumber;
-    if (dto.causes !== undefined) updateData.causes = JSON.stringify(dto.causes);
+    if (dto.causes !== undefined) updateData.causes = dto.causes;
     if (dto.acceptedCategories !== undefined)
-      updateData.acceptedCategories = JSON.stringify(dto.acceptedCategories);
+      updateData.acceptedCategories = dto.acceptedCategories;
     if (dto.pixKey !== undefined) updateData.pixKey = dto.pixKey;
     if (dto.pixKeyType !== undefined) updateData.pixKeyType = dto.pixKeyType;
     if (dto.address) {
@@ -185,7 +185,7 @@ export class OngsService {
 
       // confirmationCode visible only for pending donations
       if (d.status === 'pending' && d.deliveryConfirmation) {
-        result.confirmationCode = d.deliveryConfirmation.plainCode;
+        result.confirmationCode = d.deliveryConfirmation.plainCodeForOng;
       } else {
         result.confirmationCode = null;
       }
