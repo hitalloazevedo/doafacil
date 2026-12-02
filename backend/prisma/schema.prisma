@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  userType     String   // donor | ong | admin
+  createdAt    DateTime @default(now())
+
+  donor Donor?
+  ong   Ong?
+  admin Admin?
+}
+
+model Donor {
+  id             String @id @default(cuid())
+  userId         String @unique
+  firstName      String
+  lastName       String
+  whatsappNumber String
+  street         String
+  city           String
+  state          String
+  zipCode        String
+
+  user      User           @relation(fields: [userId], references: [id])
+  donations ItemDonation[]
+}
+
+model Ong {
+  id                 String  @id
+  userId             String  @unique
+  email              String
+  name               String
+  taxID              String  @unique
+  description        String
+  coverImageUrl      String
+  causes             String  // JSON array stored as string
+  acceptedCategories String  // JSON array stored as string
+  pixKey             String
+  pixKeyType         String
+  whatsappNumber     String
+  street             String
+  city               String
+  state              String
+  zipCode            String
+  registrationStatus String  @default("pending")
+  featured           Boolean @default(false)
+
+  user      User           @relation(fields: [userId], references: [id])
+  donations ItemDonation[]
+}
+
+model Admin {
+  id     String @id @default(cuid())
+  userId String @unique
+  name   String
+  email  String
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model ItemDonation {
+  id          String   @id @default(cuid())
+  donorId     String
+  ongId       String
+  category    String
+  description String
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  completedAt DateTime?
+  canceledAt  DateTime?
+  canceledBy  String?
+  cancelReason String?
+
+  donor                Donor                 @relation(fields: [donorId], references: [id])
+  ong                  Ong                   @relation(fields: [ongId], references: [id])
+  deliveryConfirmation DeliveryConfirmation?
+}
+
+model DeliveryConfirmation {
+  id             String   @id @default(cuid())
+  donationId     String   @unique
+  codeHash       String
+  plainCode      String
+  expiresAt      DateTime
+  failedAttempts Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  donation ItemDonation @relation(fields: [donationId], references: [id])
+}

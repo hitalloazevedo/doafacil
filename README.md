@@ -5,7 +5,7 @@ Monorepo do projeto doafacil.
 ## Estrutura
 
 - `app/` — aplicativo mobile em Flutter.
-- `backend/` — API/serviço backend (NestJS).
+- `backend/` — API REST em NestJS (Prisma + SQLite, JWT). Ver [`backend/README.md`](backend/README.md) para setup e execução.
 
 ## Estratégia de branches
 
@@ -24,7 +24,10 @@ Regras:
 
 ### Workflow de build (GitHub Actions)
 
-O workflow em `.github/workflows/code-quality.yml` roda a cada push e pull request, garantindo que o projeto pelo menos compila corretamente. As etapas rodam dentro de `app/` e são: `dart format` (formatação), `flutter analyze` (lint), `flutter test` (testes) e `flutter build web` (build).
+O workflow em `.github/workflows/code-quality.yml` roda a cada push e pull request. São dois jobs em paralelo:
+
+- **app** (dentro de `app/`): `dart format`, `flutter analyze`, `flutter test` e `flutter build web`.
+- **backend** (dentro de `backend/`): `npm ci`, `prisma generate` e `npm run build`.
 
 ### Pre-commit hook de lint
 

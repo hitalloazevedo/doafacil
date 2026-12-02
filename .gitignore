@@ -46,7 +46,3 @@ app/android/app/release
 
 # Widget Preview related
 .widget_preview/
-
-# Backend
-backend/node_modules/
-backend/dist/
