@@ -5,9 +5,12 @@ on:
   pull_request:
 
 jobs:
-  build:
-    name: Format, analyze, test and build
+  app:
+    name: Flutter — format, analyze, test and build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

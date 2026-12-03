@@ -1,5 +1,17 @@
 # doafacil
 
+Monorepo do projeto doafacil.
+
+## Estrutura do repositório
+
+```
+openapi.yaml   contrato da API, compartilhado entre app e backend
+app/           app Flutter
+backend/       API REST em NestJS (Prisma + PostgreSQL, JWT) — ver backend/README.md
+```
+
+Comandos do Flutter rodam dentro de `app/`; os do backend, dentro de `backend/`.
+
 ## Estratégia de branches
 
 - **main**: código em produção.
@@ -15,13 +27,14 @@ Regras:
 
 ## Qualidade de código
 
-### Workflow de build (GitHub Actions)
+### Workflows (GitHub Actions)
 
-O workflow em `.github/workflows/code-quality.yml` roda a cada push e pull request, garantindo que o projeto pelo menos compila corretamente. As etapas são: `dart format` (formatação), `flutter analyze` (lint), `flutter test` (testes) e `flutter build web` (build).
+- `.github/workflows/code-quality.yml` roda a cada push e pull request sobre o app, dentro de `app/`: `dart format` (formatação), `flutter analyze` (lint), `flutter test` (testes) e `flutter build web` (build).
+- `.github/workflows/backend-quality.yml` roda quando `backend/` ou `openapi.yaml` mudam: sobe um PostgreSQL de serviço e executa `npm ci`, `prisma generate`, `npm run lint` e `npm test`.
 
 ### Pre-commit hook de lint
 
-O hook em `.githooks/pre-commit` roda localmente antes de cada commit: formata os arquivos `.dart` staged com `dart format` e executa `flutter analyze`, bloqueando o commit caso existam erros de análise.
+O hook em `.githooks/pre-commit` roda localmente antes de cada commit: formata os arquivos `.dart` staged em `app/` com `dart format` e executa `flutter analyze` dentro de `app/`, bloqueando o commit caso existam erros de análise.
 
 Para habilitar o hook após clonar o repositório, execute:
 
